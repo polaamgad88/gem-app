@@ -100,11 +100,11 @@
   });
 
   function wireFilters() {
-    document.getElementById("deliveries-prev").addEventListener("click", () => {
+    document.getElementById("deliveries-prev")?.addEventListener("click", () => {
       deliveryOffset = Math.max(0, deliveryOffset - DELIVERY_LIMIT);
       loadDeliveries({ keepPage: true });
     });
-    document.getElementById("deliveries-next").addEventListener("click", () => {
+    document.getElementById("deliveries-next")?.addEventListener("click", () => {
       if (deliveryOffset + allDeliveries.length >= deliveryTotal) return;
       deliveryOffset += DELIVERY_LIMIT;
       loadDeliveries({ keepPage: true });
@@ -200,8 +200,11 @@
   async function loadDeliveries(options = {}) {
     if (options.keepPage !== true) deliveryOffset = 0;
     const requestId = ++deliveryRequest;
-    document.getElementById("deliveries-prev").disabled = true;
-    document.getElementById("deliveries-next").disabled = true;
+    const previousButton = document.getElementById("deliveries-prev");
+    const nextButton = document.getElementById("deliveries-next");
+    const pageInfo = document.getElementById("deliveries-page-info");
+    if (previousButton) previousButton.disabled = true;
+    if (nextButton) nextButton.disabled = true;
     const loading = document.getElementById("deliveries-loading");
     loading?.classList.remove("hidden");
     paintFilterCount();
@@ -234,9 +237,9 @@
       }
       render(allDeliveries);
       const first = allDeliveries.length ? deliveryOffset + 1 : 0;
-      document.getElementById("deliveries-page-info").textContent = `عرض ${first}–${deliveryOffset + allDeliveries.length} من ${deliveryTotal} توصيل`;
-      document.getElementById("deliveries-prev").disabled = deliveryOffset === 0;
-      document.getElementById("deliveries-next").disabled = deliveryOffset + allDeliveries.length >= deliveryTotal;
+      if (pageInfo) pageInfo.textContent = `عرض ${first}–${deliveryOffset + allDeliveries.length} من ${deliveryTotal} توصيل`;
+      if (previousButton) previousButton.disabled = deliveryOffset === 0;
+      if (nextButton) nextButton.disabled = deliveryOffset + allDeliveries.length >= deliveryTotal;
     } catch (err) {
       if (requestId !== deliveryRequest) return;
       console.error("Failed to load deliveries:", err);
@@ -294,7 +297,7 @@
     meta.push(`سجله: ${esc(delivery.recorded_by?.username || "—")}`);
     if (delivery.car?.plate) meta.push(`<span class="plate">${esc(delivery.car.plate)}</span>`);
     if (delivery.customer_name || delivery.customer_code) {
-      meta.push(esc([delivery.customer_code, delivery.customer_name].filter(Boolean).join(" — ")));
+      meta.push(`العميل: ${esc([delivery.customer_code, delivery.customer_name].filter(Boolean).join(" — "))}`);
     }
     meta.push(`تم تسليم ${esc(totals.delivered)}/${esc(totals.ordered)}`);
     meta.push(
@@ -418,6 +421,8 @@
     const facts = [
       ["التوصيل", `#${esc(delivery.delivery_id)}`],
       ["طلب SAP", `#${esc(delivery.sap_order_id)}`],
+      ["كود العميل", esc(delivery.customer_code || "—")],
+      ["اسم العميل", esc(delivery.customer_name || "—")],
       ["التاريخ", esc(delivery.delivered_at ? Format.dateSlash(delivery.delivered_at) : "—")],
       ["تم استلام فلوس", delivery.money_collected ? "نعم" : "لا"],
       ["المبلغ المستلم", Number(delivery.collected_amount || 0).toFixed(2)],

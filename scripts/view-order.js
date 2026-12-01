@@ -38,6 +38,12 @@ async function fetchOrderDetails(orderId, token) {
 //       ? `https://order-app.gemegypt.net/api/images/${item.image_path}`
 
 function populateOrderDetails(order) {
+    const updated = document.getElementById("order-updated");
+    if (updated) {
+        updated.textContent = order.update_date ? Utils.Format.dateSlash(order.update_date.replace(" ", "T")) : "—";
+        if (order.update_date) updated.dateTime = order.update_date.replace(" ", "T");
+    }
+    populateOrderHistory(order);
     document.getElementById("orderId").textContent = `#${order.order_id}`;
     document.getElementById("order-id").textContent = `#${order.order_id}`;
     document.getElementById("order-date").textContent = Utils.Format.date(
@@ -136,6 +142,10 @@ function populateOrderDetails(order) {
         "total-price"
     ).textContent = `EGP ${total.toLocaleString()}`;
 }
+function populateOrderHistory(order) {
+    window.OrderHistory?.render(order, document.getElementById("order-history"), document.getElementById("order-history-note"));
+}
+
 function setupActionButtons(orderId, token) {
   document.getElementById("edit-order").addEventListener("click", () => {
     window.location.href = "edit-order.html?order_id=" + orderId;

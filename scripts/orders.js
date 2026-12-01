@@ -368,7 +368,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         </td>
         <td class="col-status">${statusBadge(o.status)}</td>
         <td class="col-total">${esc(money(o.total_amount))}</td>
-        <td class="col-action"><button class="view-btn" data-order-id="${esc(id)}">View</button></td>`;
+        <td class="col-action"><div class="order-row-actions"><button class="view-btn" data-order-id="${esc(id)}">View</button><button type="button" class="history-btn" data-order-id="${esc(id)}" aria-label="History for order ${esc(id)}">History</button></div></td>`;
       tbodyFrag.appendChild(tr);
 
       const card = document.createElement("div");
@@ -391,6 +391,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         </div>
         <div class="order-card-footer">
           <button class="view-btn" data-order-id="${esc(id)}">View Details</button>
+          <button type="button" class="history-btn" data-order-id="${esc(id)}" aria-label="History for order ${esc(id)}">History</button>
         </div>`;
       cardsFrag.appendChild(card);
     }
@@ -653,6 +654,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     document.body.addEventListener("click", (e) => {
+      const historyBtn = e.target.closest(".history-btn");
+      if (historyBtn?.dataset.orderId) {
+        window.OrderHistory?.open(historyBtn.dataset.orderId);
+        return;
+      }
       const viewBtn = e.target.closest(".view-btn");
       if (viewBtn?.dataset.orderId) {
         window.location = `view-order.html?order_id=${viewBtn.dataset.orderId}`;

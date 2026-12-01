@@ -8,7 +8,9 @@
   <link rel="icon" type="image/x-icon" href="./assets/GEM-Group-2024.ico" />
   <link rel="stylesheet" href="./styles/base.css" />
   <link rel="stylesheet" href="./styles/orders.css" />
+  <link rel="stylesheet" href="./styles/order-history.css" />
   <script src="./scripts/utils.js" defer></script>
+  <script src="./scripts/order-history.js" defer></script>
   <script src="./scripts/delegate-landing.js" defer></script>
   <script src="./scripts/orders.js" defer></script>
   <script>
@@ -160,6 +162,16 @@
   <p id="ordersEmpty" class="empty-state hidden">No orders match these filters.</p>
 
   <div id="pagination" class="pagination-controls"></div>
+
+  <dialog id="orderHistoryDialog" class="history-dialog" aria-labelledby="history-dialog-title">
+    <div class="history-dialog-header">
+      <h2 id="history-dialog-title">Order History</h2>
+      <button type="button" id="history-dialog-close" class="history-close" aria-label="Close order history" autofocus>×</button>
+    </div>
+    <p id="history-dialog-updated" class="history-dialog-meta"></p>
+    <p id="history-dialog-state" class="order-history-note" role="status" aria-live="polite"></p>
+    <ol id="history-dialog-list" class="order-history-list"></ol>
+  </dialog>
 
   <div id="exportModal" class="modal hidden">
     <div class="modal-content">

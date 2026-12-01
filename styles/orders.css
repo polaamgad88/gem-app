@@ -411,8 +411,15 @@ body {
 }
 
 .col-action {
-  width: 90px;
+  width: 180px;
   text-align: right !important;
+}
+
+.order-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 8px;
 }
 
 .cell-sub {
@@ -474,7 +481,8 @@ body {
   color: var(--text-muted);
 }
 
-.view-btn {
+.view-btn,
+.history-btn {
   padding: 7px 16px;
   font-family: inherit;
   font-size: 13px;
@@ -489,7 +497,8 @@ body {
     border-color var(--transition-fast);
 }
 
-.view-btn:hover {
+.view-btn:hover,
+.history-btn:hover {
   color: #fff;
   background: var(--primary-color);
   border-color: var(--primary-color);
@@ -570,10 +579,13 @@ body {
 
 .order-card-footer {
   margin-top: 12px;
+  display: flex;
+  gap: 8px;
 }
 
-.order-card-footer .view-btn {
-  width: 100%;
+.order-card-footer .view-btn,
+.order-card-footer .history-btn {
+  flex: 1;
   min-height: 44px;
 }
 
@@ -751,6 +763,7 @@ body.dark-mode .filters-bar input[type="search"],
 body.dark-mode .filters-toggle,
 body.dark-mode .ghost-btn,
 body.dark-mode .view-btn,
+body.dark-mode .history-btn,
 body.dark-mode .pagination-controls button,
 body.dark-mode .cancel-btn {
   background-color: #232831;
