@@ -29,6 +29,7 @@
     periods:['فترات الرواتب','Payroll periods'], payslips:['قسائم الرواتب','Payslips'], packages:['حزم الرواتب','Salary packages'],
     adjustments:['التسويات','Adjustments'], deductions:['خصومات الحضور','Attendance deductions'], imports:['معاينة الاستيراد','Import preview']
   };
+  Object.assign(titles,{"carry":["سجل الترحيل","Carryover ledger"],"locations":["فروع أجهزة الحضور","Attendance device branches"],"expenses":["طلبات التعويض","Reimbursements"],"tasks":["الطلبات المعلقة · أول ٢٠ لكل فئة","Pending requests · first 20 per queue"],"custom":["مُنشئ التقارير المخصصة","Custom Report Builder"],"discipline":["قواعد الخصم","Deduction rules"],"misc":["الطلبات المالية","Financial requests"],"headcount":["تقرير عدد الموظفين","Employee Headcount"],"cumulative":["تقرير الحضور والانصراف التراكمي","Cumulative Attendance"],"daily":["تقرير أوراق الشغل اليومية","Daily Work Sheets"],"monthly":["تقرير أوراق الشغل الشهرية","Monthly Work Sheets"],"terminated":["تقرير إنهاء الخدمة","Employee Termination"]});
   const name = k => t(...titles[k]);
   const labels = {
     period_id:'معرّف الفترة',gross_salary:'الإجمالي',total_income:'إجمالي الدخل',total_deductions:'إجمالي الخصومات',run_status:'حالة التشغيل',
@@ -145,6 +146,7 @@
   }
 
   const routes = {
+"time-carryover":"carry","finance-expenses":"expenses","report-custom":"custom","report-disciplinary":"discipline","report-misc-requests":"misc","report-headcount":"headcount","report-attendance-cumulative":"cumulative","report-daily-worksheets":"daily","report-monthly-worksheets":"monthly","report-termination":"terminated","workflow-tasks":"tasks","time-locations":"locations",
   "hr-dashboard": "home",
   "hr-employees": "employees",
   "report-employee-info": "employees",
@@ -211,7 +213,8 @@
     ['requests','balances','transactions','corrections','overtime','entries','finance','mine'],
     ['periods','payslips','packages','adjustments','deductions','loans','finance','mine']
   ];
-  const allowed = key => sources()[key][2].split(' ').some(can);
+  const reports=window.hrReports({t,field,get,can,user:()=>user,table,button,openView,esc,iso,root});
+  const allowed = key => reports.permissions[key]?reports.allowed(key):sources()[key][2].split(' ').some(can);
   const tabs = keys => keys.filter(allowed).map(k=>button(name(k),()=>openView(k),view===k?'primary':'')).join('');
   const byEmployee = ['employee','balances','transactions','assignments','packages','payslips'];
   function filterFields() {
@@ -269,11 +272,12 @@
       <div class="bar"><b>${esc(user.username)}</b>${view==='home'?'':button(name('home'),()=>openView('home'))}
       ${button(t('تحديث','Refresh'),()=>render())}${button(t('خروج','Sign out'),signOut)}</div></header>
       <nav>${tabs(related)}</nav><div role="status">${esc(message)}</div>${errorBox}<main></main>`;
-    if(view==='home'){$('main').innerHTML='<div class="tiles" id="overview"></div>'+dashboard();return overview();}
+    if(view==='home'){$('main').innerHTML='<div class="tiles" id="overview"></div>'+dashboard()+'<nav>'+tabs(Object.keys(reports.permissions))+'</nav>';return overview();}
     if(!allowed(view)){
       $('main').innerHTML=`<section class="panel">${t('ليس لديك صلاحية عرض هذا القسم','Your account cannot access this section.')}<nav>${tabs(['mine','payslips'])}</nav></section>`;
       return;
     }
+    if(reports.permissions[view])return reports.show(view);
     if(view==='imports')return importForms();
     if(byEmployee.includes(view)&&!filters.employee_id&&user.employee_id)filters.employee_id=user.employee_id;
     const fields=filterFields();

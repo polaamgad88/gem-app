@@ -1,0 +1,124 @@
+"""Run GEM HR with the sibling Flask checkout and a disposable Windows MariaDB 10.11."""
+import argparse
+import os
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from contextlib import contextmanager
+
+import pymysql
+from flask import Flask, abort, send_from_directory
+from werkzeug.middleware.dispatcher import DispatcherMiddleware
+from werkzeug.security import generate_password_hash
+from werkzeug.serving import make_server
+
+ROOT = Path(__file__).resolve().parents[1]
+HOST = "127.0.0.1"
+
+
+@contextmanager
+def local_service(backend, binaries, port=0):
+    sys.path.insert(0, str(backend))
+    from app import create_app
+    import app
+    if Path(app.__file__).resolve() != (backend / "app.py").resolve():
+        raise RuntimeError("Unexpected backend module")
+    schema = backend / "sql/00_FRESH_ONLY_MARIADB_10_11_v2.sql"
+    with socket.socket() as sock:
+        sock.bind((HOST, 0))
+        dbport = sock.getsockname()[1]
+    admin, dbpass, password = (secrets.token_hex(16) for _ in range(3))
+    with tempfile.TemporaryDirectory(prefix="gem-hr-") as tmp:
+        data = "--datadir=" + str(Path(tmp) / "data")
+        install = subprocess.run([binaries/"mariadb-install-db.exe", data, "--password="+admin],
+                                 capture_output=True)
+        if install.returncode:
+            raise RuntimeError("Could not initialize temporary MariaDB")
+        proc = subprocess.Popen([binaries/"mariadbd.exe", "--no-defaults", data,
+                                 "--bind-address="+HOST, "--skip-name-resolve", "--port="+str(dbport)])
+        conn = None
+        try:
+            for attempt in range(150):
+                if proc.poll() is not None:
+                    raise RuntimeError("Temporary MariaDB exited")
+                try:
+                    conn = pymysql.connect(host=HOST, port=dbport, user="root", password=admin, autocommit=True)
+                    break
+                except pymysql.Error:
+                    if attempt == 149:
+                        raise
+                    time.sleep(.1)
+            if not conn.get_server_info().removeprefix("5.5.5-").startswith("10.11."):
+                raise RuntimeError("Use MariaDB 10.11")
+            with conn.cursor() as c:
+                c.execute("CREATE DATABASE gemlocal CHARACTER SET utf8mb4")
+                c.execute("USE gemlocal")
+                subprocess.run([binaries/"mariadb.exe", "--no-defaults", "-h", HOST, "-P", str(dbport),
+                                "-uroot", "--default-character-set=utf8mb4", "gemlocal"],
+                               env=dict(os.environ, MYSQL_PWD=admin), input=schema.read_bytes(),
+                               stdout=subprocess.DEVNULL, check=True)
+                c.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON gemlocal.* TO 'localhr'@'127.0.0.1' IDENTIFIED BY %s", (dbpass,))
+                c.execute("SELECT id FROM companies WHERE code='CRISTAL'")
+                company = c.fetchone()[0]
+                for i, role in enumerate(("hr_admin", "payroll_admin", "employee"), 1):
+                    c.execute("""INSERT INTO employees(company_id,employment_no,first_name_en,employee_status,hire_date)
+                                 VALUES(%s,%s,%s,'active','2025-01-01')""", (company, str(i).zfill(3), "Local "+role))
+                    c.execute("""INSERT INTO system_users(company_id,employee_id,login,password_hash)
+                                 VALUES(%s,%s,%s,%s)""", (company, c.lastrowid, role, generate_password_hash(password, method="pbkdf2:sha256:600000")))
+                    c.execute("INSERT INTO user_roles(user_id,role_id) SELECT %s,id FROM roles WHERE company_id=%s AND code=%s",
+                              (c.lastrowid, company, role))
+                    if c.rowcount != 1:
+                        raise RuntimeError("Missing role "+role)
+            hr = create_app(dict(MYSQL_HOST=HOST, MYSQL_PORT=dbport, MYSQL_DATABASE="gemlocal",
+                                 MYSQL_USER="localhr", MYSQL_PASSWORD=dbpass, JWT_SECRET_KEY=secrets.token_hex(48),
+                                 CORS_ORIGINS=[], DEBUG=False))
+            ui = Flask("local_hr", static_folder=None)
+
+            @ui.get("/")
+            def index():
+                return send_from_directory(ROOT/"hr", "local.html")
+
+            @ui.get("/hr/<filename>")
+            def asset(filename):
+                if not filename.endswith((".js", ".css", ".html")):
+                    abort(404)
+                return send_from_directory(ROOT/"hr", filename)
+
+            service = DispatcherMiddleware(ui, {"/zenhr": hr})
+
+            def localhost(environ, respond):
+                if environ.get("HTTP_HOST") != f"{HOST}:{http.server_port}":
+                    respond("400 Bad Request", [])
+                    return [b"Invalid host"]
+                return service(environ, respond)
+
+            with make_server(HOST, port, localhost, threaded=True) as http:
+                yield http, password
+        finally:
+            if conn is not None:
+                try:
+                    conn.cursor().execute("SHUTDOWN")
+                except pymysql.Error:
+                    pass
+                conn.close()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.terminate()
+                proc.wait()
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--backend", type=Path, default=ROOT.parent/"Zen-Hr-backend")
+    cli.add_argument("--bin", type=Path, required=True, help="MariaDB 10.11 bin folder")
+    cli.add_argument("--port", type=int, default=5082)
+    args = cli.parse_args()
+    with local_service(args.backend.resolve(), args.bin.resolve(), args.port) as (server, login):
+        print(f"Local HR http://{HOST}:{server.server_port}/  CRISTAL  hr_admin / payroll_admin / employee")
+        print("Temporary local password", login, flush=True)
+        server.serve_forever()

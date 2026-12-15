@@ -10,13 +10,14 @@ A static server alone cannot authenticate. Verify a staging HR account first. Co
 
 ## Connected screens
 
-The route map in `hr/live.js` identifies 29 entry pages. They share views where the service exposes the same records. Report pages here show source data, without ZenHR's custom export layouts.
+The route map in `hr/live.js` identifies 41 entry pages. They share views where the service exposes the same records. Report pages here show source data, without ZenHR's custom export layouts.
 
 - Dashboard summaries use the linked employee, current browser date and permitted queues. Use the date range filter for other workdays. Enter dates and times in company local time.
 - Employee directory, profile, attendance, clock actions, corrections, schedules, assignment, holidays, leave requests and decisions, balances, ledger, overtime and entries. Employee ID means the internal numeric ID shown in the directory. Employment number and terminal PIN remain separate text identifiers.
 - Financial requests, assigned decisions, loans, payslips and breakdowns, salary packages, periods, adjustments and attendance deduction queue. The period ID comes from Payroll periods. Requests needing attachments require an existing employee-owned attachment ID. Payroll calculation, final approval and payment have no controls here.
 - Workbook previews for employees, salary packages and historical April 2026 attendance plus payroll. No import commit from this interface.
-- Remaining pages have a bilingual sample-data banner. They retain Adel's prototypes. Do not enter real information there. Some technical fields and backend errors use English.
+- Additional screens cover headcount by status and provisional flag, terminated profiles, attendance summaries, daily and calendar-month worksheets, column selection for employees or attendance, financial requests, reimbursement rows, carryover ledger entries, deduction rules, device branches and pending queues. These are scoped views. Employee locations are limited to device branches. Pending queues show the first 20 items per group. Employee financial history is capped by the API at 100. Monthly attendance groups recorded days and does not calculate payroll or infer absence from missing records. No financial postings are created by reports.
+- 23 unsupported pages explicitly indicate unavailable services. These include trips, flights, project costs, part-time work, document workflows, feedback, competencies, banking, salary settlements, compensation benchmarking and statutory insurance forms. They require separate backend APIs. No demo records appear on those pages. Some technical labels and server errors are in English.
 
 ## ZKTeco pilot
 
@@ -29,3 +30,15 @@ The route map in `hr/live.js` identifies 29 entry pages. They share views where 
 ## Offline checks
 
 Run `node --check hr/api.js`, `node --check hr/live.js` and `python tests/hr_smoke.py` with Python Playwright and Chromium or Edge. The browser test uses a minimal iframe shell, synthetic responses and no company records. Live backend, hosting and physical device verification are separate deployment checks.
+
+## Local integration before deployment
+
+Keep this repository and Zen-Hr-backend in sibling folders. Use Python with the backend requirements installed and the Windows MariaDB 10.11 distribution. From gem-app run the following with the actual binary folder.
+
+```powershell
+python -B tests/local_hr.py --bin "C:\path\to\mariadb\bin"
+```
+
+Open http://127.0.0.1:5082/ and select company CRISTAL. Users are hr_admin, payroll_admin and employee. Use the temporary password printed to the local console. Stop with Ctrl+C. Each run initializes a new loopback-only temporary MariaDB using the sibling fresh schema, creates three synthetic accounts and mounts the real Flask application at /zenhr. The standalone shell skips the independent Operations login. No real employee records are imported. Nothing survives a normal shutdown. Keep this server local and out of production. Serve only frontend assets from the deployment web root.
+
+For the integration test install Python Playwright with Chromium or Edge. Run `python -B tests/hr_integration.py "C:\path\to\mariadb\bin"`. It starts an isolated service on random ports, visits the connected routes with role checks and exercises actual device registration and PIN mapping. It does not simulate a physical device or certify payroll.
