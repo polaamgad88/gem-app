@@ -1,0 +1,47 @@
+// Loaded once by the GEM shell. HR credentials live only in this document.
+(() => {
+  'use strict';
+  if (window.parent !== window && window.parent.GemHR) {
+    window.GemHR = window.parent.GemHR;
+    return;
+  }
+  // Route this prefix to the HR service, including its /api path.
+  const base = '/zenhr/api';
+  let token, generation = 0;
+  async function request(path, data, bearer = token) {
+    const version = generation;
+    const headers = {Accept:'application/json'};
+    if (bearer) headers.Authorization = 'Bearer ' + bearer;
+    const upload = data instanceof FormData || Object.prototype.toString.call(data) === '[object FormData]';
+    if (data && !upload) headers['Content-Type'] = 'application/json';
+    const response = await fetch(base + path, {
+      method:data ? 'POST' : 'GET', headers, credentials:'omit', redirect:'error',
+      cache:'no-store', signal:AbortSignal.timeout(30000),
+      body:upload ? data : JSON.stringify(data)
+    });
+    const result = await response.json().catch(() => null);
+    if (version !== generation) throw new Error('HR session changed');
+    if (response.status === 401 || (response.status === 422 && result?.message === 'Invalid token')) token = null;
+    if (!result || typeof result !== 'object') throw new Error('HR API unavailable · ' + base);
+    if (!response.ok) throw new Error(result.message || 'HTTP ' + response.status);
+    return result;
+  }
+  async function logout() {
+    const old = token;
+    token = null;
+    generation++;
+    if (old) await request('/auth/logout', {}, old);
+  }
+  window.GemHR = Object.freeze({
+    signedIn: () => Boolean(token),
+    async login(values) {
+      const response = await request('/auth/login', values, null);
+      if (!response.access_token) throw new Error('Invalid HR response');
+      token = response.access_token;
+      generation++;
+    },
+    request, logout
+  });
+  document.getElementById('logout-btn')?.addEventListener('click', () => logout().catch(() => {}));
+  window.addEventListener('pagehide', () => { token = null; generation++; });
+})();

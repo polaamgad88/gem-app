@@ -1,0 +1,170 @@
+"""Offline UI contract tests. Run with Python Playwright and Chromium or Edge."""
+from pathlib import Path
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = "https://gem.test"
+TOKEN = "test-token"
+PERMS = "attendance.read attendance.manage employees.read employees.write leave.request leave.approve payroll.read_all payroll.manage payroll.read_own overtime.request overtime.approve".split()
+DEVICE = {"id": 3, "label": "<b>Test</b>", "enabled": 1, "serial_no": "TEST", "pending": 1}
+responses = {
+    "/auth/login": {"access_token": TOKEN},
+    "/auth/me": {"username":"Test", "employee_id":2, "roles":["hr_admin"], "permissions":PERMS},
+    "/auth/logout": {"message":"ok"},
+    "/devices": {"devices":[DEVICE]},
+    "/devices/events": {"events":[{"employee_id":7, "device_pin":"002", "device_id":3}]},
+    "/devices/3/mappings": {"mappings":[]},
+    "/devices/reconcile": {"preview_sha256":"abc", "metrics":{"worked_minutes":450}},
+    "/employees":{"employees":[{"id":7,"employment_no":"007"}]},
+    "/leaves/requests":{"requests":[{"id":5,"status":"pending","employee_id":7}]},
+    "/leaves/types":{"leave_types":[{"id":3,"name":"Annual"}]},
+    "/leaves/requests/5/decision":{"status":"approved"},
+    "/leaves/balances/2":{"balances":[]},
+    "/payroll/payslips":{"payslips":[{"id":19,"net_salary":"300.00"}]},
+    "/payroll/payslips/19":{"payslip":{"id":19},"calculation_lines":[{"amount":"300.00"}]},
+    "/financial/requests/mine":{"requests":[]},
+    "/financial/requests":{"request_id":1},
+    "/overtime/types":{"overtime_types":[{"id":9,"name":"Test type"}]},
+    "/overtime/requests":{"requests":[]},
+    "/attendance":{"attendance":[]},
+}
+posts = []
+failures = {}
+errors = []
+
+
+def handler(route):
+    req = route.request
+    path = urlparse(req.url).path
+    if not req.url.startswith(BASE + "/"):
+        return route.abort()
+    if path == "/":
+        return route.fulfill(content_type="text/html", body='<script src="/hr/api.js"></script><iframe src="/hr/hr-dashboard.html"></iframe>')
+    if path.startswith("/hr/") and ".." not in path:
+        return route.fulfill(path=ROOT / path[1:])
+    if path.startswith("/zenhr/api/"):
+        key = path[len("/zenhr/api"):]
+        if key != "/auth/login" and req.headers.get("authorization") != "Bearer " + TOKEN:
+            errors.append(key)
+        if req.method == "POST":
+            posts.append((key, req.post_data_json))
+            if key == "/devices":
+                return route.fulfill(json={"gateway_key":"synthetic-secret","device_id":4})
+        if key in failures:
+            return route.fulfill(status=failures[key],json={"message":"Test refusal"})
+        if key not in responses:
+            errors.append(key)
+        return route.fulfill(json=responses.get(key, {}))
+    route.abort()
+
+
+def exercise(page):
+    page.set_default_timeout(3500)
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.route("**/*", handler)
+    page.add_init_script("if (!localStorage.getItem('gem_hr_lang')) localStorage.setItem('gem_hr_lang','en')")
+    page.goto(BASE)
+    frame = page.frame_locator("iframe")
+
+    def click(title):
+        frame.get_by_role("button", name=title, exact=True).first.click()
+
+    def fill(**values):
+        for key, value in values.items():
+            frame.locator(f'[name="{key}"]').fill(value)
+
+    def navigate(slug):
+        page.locator("iframe").evaluate("(el,slug)=>el.src='/hr/'+slug+'.html'", slug)
+        page.wait_for_function("(slug)=>document.querySelector('iframe').contentWindow.location.pathname.endsWith(slug+'.html')", arg=slug)
+
+    fill(company_code="demo", username="demo", password="synthetic")
+    click("Sign in")
+    expect(frame.get_by_text("1 pending punches", exact=False)).to_be_visible()
+    click("ZKTeco devices")
+    expect(frame.get_by_text("<b>Test</b>")).to_be_visible()
+    click("Register device")
+    fill(serial_no="TEST2", label="Test 2", branch_name="Office")
+    click("Save")
+    expect(frame.locator(".secret")).to_have_text("synthetic-secret")
+    click("Close")
+    expect(frame.locator(".secret")).to_have_count(0)
+    frame.locator("tbody").get_by_role("button", name="PIN mappings").click()
+    click("Map PIN to employee")
+    fill(device_pin="002", employee_id="7", effective_from="2026-04-01")
+    click("Save")
+    expect(frame.locator("dialog")).to_have_count(0)
+    assert posts[-1] == ("/devices/3/mappings", {"device_pin":"002", "employee_id":7, "effective_from":"2026-04-01"})
+    click("Punch inbox")
+    click("Preview")
+    fill(work_date="2026-04-01")
+    frame.locator("dialog button[type=submit]").click()
+    expect(frame.get_by_text("450", exact=False)).to_be_visible()
+    assert posts[-1][1]["mode"] == "preview"
+    failures["/devices/reconcile"] = 409
+    click("Apply attendance")
+    expect(frame.locator("dialog [role=alert]")).to_have_text("Test refusal")
+    click("Close")
+    del failures["/devices/reconcile"]
+    click("Preview")
+    fill(work_date="2026-04-01")
+    frame.locator("dialog button[type=submit]").click()
+    click("Apply attendance")
+    expect(frame.locator("dialog")).to_have_count(0)
+    assert posts[-1][1] == {"employee_id":7, "work_date":"2026-04-01", "mode":"apply", "preview_sha256":"abc"}
+    navigate("hr-leaves")
+    click("Request days")
+    fill(starts_at="2026-04-01T09:00", ends_at="2026-04-01T17:00", requested_days="1", reason="test")
+    click("Submit request")
+    expect(frame.locator("dialog")).to_have_count(0)
+    assert posts[-1][1]["leave_type_id"] == 3
+    click("Approve")
+    click("Confirm")
+    expect(frame.locator("dialog")).to_have_count(0)
+    assert posts[-1] == ("/leaves/requests/5/decision", {"decision":"approve"})
+    navigate("hr-attendance")
+    expect(frame.get_by_text("No records found")).to_be_visible()
+    navigate("finance-payslips")
+    click("Details")
+    expect(frame.locator("dialog")).to_contain_text("300.00")
+    click("Close")
+    navigate("finance-financial")
+    click("My financial requests")
+    click("Loan or advance")
+    fill(amount="100.00", installment_count="2", first_installment_date="2026-04-01", notes="test")
+    click("Submit request")
+    expect(frame.locator("dialog")).to_have_count(0)
+    assert posts[-1][1]["installment_count"] == 2
+    navigate("finance-overtime")
+    click("Request overtime")
+    fill(starts_at="2026-04-01T17:00", ends_at="2026-04-01T18:00", reason="test")
+    click("Submit request")
+    expect(frame.locator("dialog")).to_have_count(0)
+    assert posts[-1][1]["overtime_type_id"] == 9
+    failures["/employees"] = 401
+    navigate("hr-employees")
+    expect(frame.locator("[name=password]")).to_be_visible()
+    del failures["/employees"]
+    fill(company_code="demo", username="demo", password="synthetic")
+    click("Sign in")
+    expect(frame.get_by_text("007")).to_be_visible()
+    responses["/auth/me"]["permissions"] = ["attendance.read"]
+    navigate("hr-devices")
+    expect(frame.get_by_text("Your account cannot access this section.")).to_be_visible()
+    click("Sign out")
+    expect(frame.locator("[name=password]")).to_be_visible()
+    page.evaluate("localStorage.setItem('gem_hr_lang','ar')")
+    page.frames[1].evaluate("localStorage.setItem('gem_hr_lang','ar');location.reload()")
+    expect(frame.locator("html")).to_have_attribute("dir","rtl")
+    expect(frame.get_by_role("button",name="دخول")).to_be_visible()
+    assert not errors, errors
+    assert not any(x in page.evaluate("JSON.stringify([localStorage,sessionStorage])") for x in [TOKEN,"synthetic-secret"])
+
+
+if __name__ == "__main__":
+    with sync_playwright() as p:
+        options = {} if Path(p.chromium.executable_path).exists() else {"channel":"msedge"}
+        browser = p.chromium.launch(**options)
+        exercise(browser.new_page(viewport={"width":390,"height":844}))
+        browser.close()
+        print("HR offline workflow checks passed")
