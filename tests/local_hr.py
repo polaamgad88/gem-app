@@ -23,7 +23,7 @@ HOST = "127.0.0.1"
 
 
 @contextmanager
-def local_service(backend, binaries, port=0, upgrade=False, single_login=False, profile=None):
+def local_service(backend, binaries, port=0, upgrade=False, single_login=False, profile=None, operations_port=None):
     sys.path.insert(0, str(backend))
     from app import create_app
     import app
@@ -86,28 +86,49 @@ def local_service(backend, binaries, port=0, upgrade=False, single_login=False, 
                     for i, role in enumerate(("hr_admin", "payroll_admin", "employee"), 1):
                         c.execute("""INSERT INTO employees(company_id,employment_no,first_name_en,employee_status,hire_date)
                                      VALUES(%s,%s,%s,'active','2025-01-01')""", (company, str(i).zfill(3), "Local "+role))
+                        if operations_port:
+                            continue
                         c.execute("""INSERT INTO system_users(company_id,employee_id,login,password_hash)
                                      VALUES(%s,%s,%s,%s)""", (company, c.lastrowid, role, generate_password_hash(password, method="pbkdf2:sha256:600000")))
                         c.execute("INSERT INTO user_roles(user_id,role_id) SELECT %s,id FROM roles WHERE company_id=%s AND code=%s",
                                   (c.lastrowid, company, role))
                         if c.rowcount != 1:
                             raise RuntimeError("Missing role "+role)
-                    for role in ("hr_admin", "payroll_admin"):
+                    for role in (() if operations_port else ("hr_admin", "payroll_admin")):
                         c.execute("""INSERT INTO system_users(company_id,login,password_hash)
                                      VALUES(%s,%s,%s)""", (company, role+"_review", generate_password_hash(password, method="pbkdf2:sha256:600000")))
                         c.execute("INSERT INTO user_roles(user_id,role_id) SELECT %s,id FROM roles WHERE company_id=%s AND code=%s",
                                   (c.lastrowid, company, role))
                     c.execute("INSERT INTO companies(code,name_en) VALUES('OTHER','Other test tenant')")
                     c.execute("INSERT INTO employees(company_id,employment_no,employee_status) VALUES(%s,'OTHER','active')", (c.lastrowid,))
-                    if single_login:
+                    if single_login and not operations_port:
                         c.execute("UPDATE system_users SET auth_provider='gem',password_hash=NULL")
                         for uid, role in enumerate(("hr_admin","payroll_admin","employee","hr_admin_review","payroll_admin_review"),1):
                             c.execute("""INSERT INTO gem_identity_links(provider,gem_user_id,hr_user_id)
                                          SELECT 'local-fixture',%s,id FROM system_users WHERE company_id=%s AND login=%s""",
                                       (uid,company,role))
+                    if single_login:
                         if profile:
                             with (profile / "local-db.json").open("x",encoding="utf8") as handle:
                                 json.dump([admin,dbpass],handle)
+                if single_login:
+                    c.execute("USE gemlocal")
+                    c.execute("SELECT id FROM companies WHERE code='CRISTAL'")
+                    company = c.fetchone()[0]
+                    # Dedicated sandbox operator, independent of every employee identity.
+                    c.execute("""SELECT id FROM system_users WHERE company_id=%s AND login='sandbox_operator'
+                                 AND auth_provider='local' AND employee_id IS NULL""", (company,))
+                    operator = c.fetchone()
+                    operator_password = secrets.token_hex(16)
+                    digest = generate_password_hash(operator_password, method="pbkdf2:sha256:600000")
+                    if not operator:
+                        c.execute("INSERT INTO system_users(company_id,login,password_hash) VALUES(%s,'sandbox_operator',%s)",
+                                  (company,digest))
+                        c.execute("INSERT INTO user_roles(user_id,role_id) SELECT %s,id FROM roles WHERE company_id=%s AND code='system_admin'",
+                                  (c.lastrowid,company))
+                    else:
+                        c.execute("UPDATE system_users SET password_hash=%s,auth_version=auth_version+1 WHERE id=%s",
+                                  (digest,operator[0]))
             hr = create_app(dict(MYSQL_HOST=HOST, MYSQL_PORT=dbport, MYSQL_DATABASE="gemlocal",
                                  MYSQL_USER="localhr", MYSQL_PASSWORD=dbpass, JWT_SECRET_KEY=secrets.token_hex(48),
                                  CORS_ORIGINS=[], DEBUG=False))
@@ -115,7 +136,7 @@ def local_service(backend, binaries, port=0, upgrade=False, single_login=False, 
 
             if single_login:
                 from local_identity import setup_shell
-                setup_shell(ui, ROOT, password)
+                setup_shell(ui, ROOT, password, operations_port)
             else:
                 @ui.get("/")
                 def index():
@@ -137,7 +158,8 @@ def local_service(backend, binaries, port=0, upgrade=False, single_login=False, 
 
             with make_server(HOST, port, localhost, threaded=True) as http:
                 if single_login:
-                    hr.config.update(GEM_LOCAL_FIXTURE=True, GEM_CHECKLOGIN_URL=f"http://{HOST}:{http.server_port}/api/checklogin")
+                    http.operator_password = operator_password
+                    hr.config.update(GEM_LOCAL_FIXTURE=True, GEM_LOCAL_OPERATIONS=bool(operations_port), GEM_CHECKLOGIN_URL=f"http://{HOST}:{http.server_port}/api/checklogin")
                 http.local_app = hr
                 yield http, password
         finally:

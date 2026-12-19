@@ -8,7 +8,7 @@ import jwt
 from flask import Response, abort, jsonify, redirect, request, send_from_directory
 
 
-def setup_shell(ui, root, password):
+def setup_shell(ui, root, password, operations_port=None):
     signing_key = secrets.token_hex(48)
     names = ("hr_admin", "payroll_admin", "employee", "hr_admin_review", "payroll_admin_review", "unlinked")
     revoked = set()
@@ -31,6 +31,8 @@ def setup_shell(ui, root, password):
         html = (root / request.path[1:]).read_text("utf8")
         html = re.sub(r"<script>.*?</script>", "", html, flags=re.S)
         html = html.replace("<form>", '<form><p>GEM SSO · Local test accounts only</p>')
+        if operations_port:
+            html = html.replace('Local test accounts only', 'Local GEM account · HR sandbox')
         return html
 
     @ui.get("/<folder>/<filename>")
@@ -48,7 +50,20 @@ def setup_shell(ui, root, password):
         <h1>GEM Operations · Local SSO test</h1>
         <p>Select the workspace menu below the logo and choose GEM Human Resources.</p>
         <p dir="rtl">اختر الموارد البشرية من قائمة مساحة العمل أسفل الشعار.</p>
-        <p>Test accounts only. Order data and actions are disconnected.</p></main>"""
+        <p>HR sandbox. Order data and actions are disconnected.</p></main>"""
+
+    if operations_port:
+        from local_operations import connect
+        connect(ui, operations_port)
+        return
+
+    @ui.get("/api/users")
+    def directory():
+        result = checklogin()
+        if isinstance(result, tuple):
+            return result
+        return jsonify(users=[dict(user_id=i, username=name, status=1)
+                              for i, name in enumerate(names, 1)])
 
     @ui.post("/api/login")
     def login():

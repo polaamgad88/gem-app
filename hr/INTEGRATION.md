@@ -10,6 +10,18 @@ This launcher uses the real GEM sign-in page and navigation with a local identit
 
 Run `python -B tests/hr_sso.py "C:\path\to\mariadb\bin"` with Playwright Chromium to test sign-in, navigation, access denial, logout and database persistence using a temporary profile.
 
+## Connect your local GEM development server
+
+Use a trusted local Operations server on 127.0.0.1 port 5000 with test data only. Run `python -B tests/start_sso.py "C:\path\to\mariadb\bin" --local-gem`. This mode forwards login to the local server and uses an independent persistent HR sandbox under %LOCALAPPDATA%\GEM-HR-SSO\operations-v1. Login can change the GEM relogin flag. Logout ends only the local 30-minute bridge session. The original Operations token can remain valid until expiry. The existing Operations logout handler has destructive side effects and is never invoked by this bridge.
+
+1. Sign in at http://127.0.0.1:5084/ using a GEM administrator from your test database.
+2. Open http://127.0.0.1:5084/hr/hr-access.html in a second tab. Use CRISTAL, sandbox_operator and the independent temporary password from the console.
+3. Select a sample employee, verify the numeric GEM ID and choose the required roles. System administrator has full test access including account management. HR administrator is for HR duties. Enter a test review reference and confirm.
+4. Sign out of the operator tab. Refresh GEM and select HR. Subsequent access uses the existing GEM session. Self-edits require another administrator. Existing roles persist on unlink.
+5. In deployment, route same-origin GET /api/users to the trusted GEM directory with its access controls. Follow the backend GEM_SSO.md prerequisites. Never deploy the sandbox operator, local bridge or test database.
+
+Run `python -B tests/hr_access.py "C:\path\to\mariadb\bin"` with Playwright Chromium and sibling GEM_Representative_App and Zen-Hr-backend checkouts to test the real GEM routes with synthetic SQLite data and disposable HR MariaDB.
+
 ## Deployment contract
 
 Serve the frontend over HTTPS. Route the same-origin prefix `/zenhr/api/` to the custom Zen HR Flask service at `/api/`, preserving the remaining path, query string, Authorization header, method, multipart boundaries and response status. For example, `/zenhr/api/auth/me` reaches `/api/auth/me`. Keep this route separate from GEM Operations and from any SPA fallback. Disable response caching and request body logging for this route. Allow enough upload space for two 10 MiB workbooks plus multipart overhead. The prefix lives in `hr/api.js`. No production domain or device credentials are bundled.

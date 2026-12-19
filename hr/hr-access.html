@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEM · HR user management</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6fc;color:#192e52;font:15px/1.55 system-ui;margin:0;padding:clamp(12px,3vw,36px)}
+main{max-width:980px;margin:auto}header,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}
+h1{margin:.2rem 0;font-size:clamp(22px,3vw,30px)}h2{margin:0 0 12px;font-size:18px}small{color:#3568c4;letter-spacing:.07em;font-weight:700}
+section,form{border:1px solid #d8e3f5;border-radius:18px;background:white;padding:clamp(16px,3vw,28px);margin:14px 0}
+label{display:block;font-weight:600;margin:12px 0}select,input,button{font:inherit;border-radius:10px;border:1px solid #c4d3ea;padding:10px}
+select,input:not([type=checkbox]){display:block;width:100%;background:transparent;color:inherit;margin-top:5px}
+option{color:#192e52;background:white}button{cursor:pointer;font-weight:600;background:#edf4ff;color:#194996}button.primary{background:#2056cb;color:white}button:disabled{opacity:.55;cursor:wait}
+p{overflow-wrap:anywhere}#notice:not(:empty){border-inline-start:4px solid #417ae2;padding:10px;background:#e6efff;color:#143971}
+#notice.error:not(:empty){background:#fff0ea;color:#963918;border-color:#dc6846}
+#roles{display:flex;flex-wrap:wrap;gap:8px}#roles label{margin:0;padding:7px;border:1px solid #b4caec;border-radius:10px;font-weight:500}
+#roles label:has(:checked){background:#dbeaff;color:#103e90}input[type=checkbox]{accent-color:#2056cb}
+#login{max-width:460px;margin:32px auto}.dark body{background:#121e33;color:#e1ebff}.dark form,.dark section{background:#1a2b47;border-color:#354867}.dark small{color:#a6c8ff}
+</style>
+</head>
+<body><main>
+<header><div><small>GEM / HR</small><h1 id="title"></h1></div><div class="actions"><button id="lang"></button><button id="exit" hidden></button></div></header>
+<p role="status" id="notice"></p>
+<form id="login" hidden>
+<h2 id="operator"></h2>
+<label><span id="company"></span><input name="company_code" required></label>
+<label><span id="username"></span><input name="username" autocomplete="username" required></label>
+<label><span id="password"></span><input name="password" type="password" autocomplete="current-password" required></label>
+<button class="primary" id="enter"></button>
+</form>
+<div id="panel" hidden>
+<section><h2 id="directory"></h2><p id="issuer"></p>
+<label><span id="filter"></span><input type="search" id="query"></label>
+<label><span id="person"></span><select id="employee"></select></label>
+<p id="summary"></p><button id="refresh"></button></section>
+<form id="edit" hidden>
+<h2 id="settings"></h2>
+<label><span id="operation"></span><select id="action"></select></label>
+<label><span id="identity"></span><select id="gem" required></select></label>
+<p id="help"></p>
+<div id="choices"><h2 id="roleTitle"></h2><div id="roles"></div></div>
+<label><span id="reference"></span><input id="evidence" required minlength="5" maxlength="250"></label>
+<button class="primary" id="save"></button>
+</form></div>
+</main><script src="./api.js"></script><script src="./access.js"></script></body></html>
