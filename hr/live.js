@@ -27,7 +27,7 @@
     overtime:['طلبات الإضافي','Overtime requests'], entries:['سجل الإضافي','Overtime entries'],
     finance:['الطلبات المالية','Financial requests'], mine:['طلباتي المالية','My financial requests'], loans:['القروض والسلف','Loans & advances'],
     periods:['فترات الرواتب','Payroll periods'], payslips:['قسائم الرواتب','Payslips'], packages:['حزم الرواتب','Salary packages'],
-    adjustments:['التسويات','Adjustments'], deductions:['خصومات الحضور','Attendance deductions'], imports:['معاينة الاستيراد','Import preview']
+    adjustments:['التسويات','Adjustments'], deductions:['خصومات الحضور','Attendance deductions'], imports:['استيراد الملفات','Workbook imports']
   };
   Object.assign(titles,{"carry":["سجل الترحيل","Carryover ledger"],"locations":["فروع أجهزة الحضور","Attendance device branches"],"expenses":["طلبات التعويض","Reimbursements"],"tasks":["الطلبات المعلقة · أول ٢٠ لكل فئة","Pending requests · first 20 per queue"],"custom":["مُنشئ التقارير المخصصة","Custom Report Builder"],"discipline":["قواعد الخصم","Deduction rules"],"misc":["الطلبات المالية","Financial requests"],"headcount":["تقرير عدد الموظفين","Employee Headcount"],"cumulative":["تقرير الحضور والانصراف التراكمي","Cumulative Attendance"],"daily":["تقرير أوراق الشغل اليومية","Daily Work Sheets"],"monthly":["تقرير أوراق الشغل الشهرية","Monthly Work Sheets"],"terminated":["تقرير إنهاء الخدمة","Employee Termination"]});
   const name = k => t(...titles[k]);
@@ -213,8 +213,11 @@
     ['requests','balances','transactions','corrections','overtime','entries','finance','mine'],
     ['periods','payslips','packages','adjustments','deductions','loans','finance','mine']
   ];
+  const workspace=window.hrWorkspace({t,field,get,can,user:()=>user,table,button,openView,esc,iso,root,details,modal,post,render,labels});
+  Object.assign(titles,workspace.titles);
+  Object.assign(routes,workspace.routes);
   const reports=window.hrReports({t,field,get,can,user:()=>user,table,button,openView,esc,iso,root});
-  const allowed = key => reports.permissions[key]?reports.allowed(key):sources()[key][2].split(' ').some(can);
+  const allowed = key => workspace.titles[key]?workspace.allowed(key):reports.permissions[key]?reports.allowed(key):sources()[key][2].split(' ').some(can);
   const tabs = keys => keys.filter(allowed).map(k=>button(name(k),()=>openView(k),view===k?'primary':'')).join('');
   const byEmployee = ['employee','balances','transactions','assignments','packages','payslips'];
   function filterFields() {
@@ -277,12 +280,13 @@
       $('main').innerHTML=`<section class="panel">${t('ليس لديك صلاحية عرض هذا القسم','Your account cannot access this section.')}<nav>${tabs(['mine','payslips'])}</nav></section>`;
       return;
     }
+    if(workspace.titles[view])return workspace.show(view);
     if(reports.permissions[view])return reports.show(view);
     if(view==='imports')return importForms();
     if(byEmployee.includes(view)&&!filters.employee_id&&user.employee_id)filters.employee_id=user.employee_id;
     const fields=filterFields();
     $('main').innerHTML=`<section class="panel">${fields?`<form class="filters">${fields}${submit(t('عرض','Show'))}</form>`:''}
-      <div class="bar">${toolsForView()}</div><div id="results"></div></section>`;
+      <div class="bar">${workspace.tools(view,filters)+toolsForView()}</div><div id="results"></div></section>`;
     if(fields){
       $('.filters').run=data=>openView(view,data);
       if(!$('.filters').checkValidity())return;
@@ -306,7 +310,7 @@
   }
   function table(rows){
     if(!rows.length)return `<div class="empty">${t('لا توجد سجلات','No records found')}</div>`;
-    const keys=Object.keys(rows[0]).filter(k=>!['company_id','created_by','updated_by'].includes(k)&&!rows.some(r=>r[k]&&typeof r[k]==='object'));
+    const keys=Object.keys(rows[0]).filter(k=>rows.some(r=>r[k]!=null)&&!['company_id','created_by','updated_by'].includes(k)&&!rows.some(r=>r[k]&&typeof r[k]==='object'));
     return `<div class="scroll"><table><thead><tr><th>${t('إجراءات','Actions')}</th>${keys.map(k=>`<th>${esc(label(k))}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(row=>`<tr><td>${rowActions(row)}</td>${keys.map(k=>`<td dir="auto">${esc(row[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
@@ -365,7 +369,7 @@
       button(t('إجازة بالساعات','Request hours'),()=>requestTime(true,'requested_hours'));
     if(view==='overtime'&&own&&can('overtime.request'))return button(t('طلب إضافي','Request overtime'),()=>requestTime(false),'primary');
     if(view==='mine'&&own)return button(t('طلب مالي','Financial request'),()=>financialForm(false),'primary')+button(t('قرض أو سلفة','Loan or advance'),()=>financialForm(true));
-    if(['payslips','periods','packages'].includes(view))return `<p>${t('للعرض فقط. اعتماد وصرف الرواتب معطلان.','Read only. Payroll approval and payment are disabled.')}</p>`;
+    if(['payslips','periods','packages'].includes(view))return `<p>${t('اعتماد وصرف الرواتب معطلان.','Payroll approval and payment are disabled.')}</p>`;
     return '';
   }
   function reconcile(row){
@@ -390,6 +394,8 @@
     const id=row.id;
     const detailPaths={loans:'/financial/loans/',finance:'/financial/requests/',payslips:'/payroll/payslips/'};
     const info=button(t('تفاصيل','Details'),async()=>modal(name(view),details(detailPaths[view]?await get(detailPaths[view]+id):row)));
+    const extra=workspace.rowTools(view,row,info);
+    if(extra)return extra;
     if(view==='devices')return deviceActions(row);
     if(view==='employees')return button(name('employee'),()=>openView('employee',{employee_id:id}));
     if(view==='balances'&&can('leave.approve'))return button(name('transactions'),()=>openView('transactions',{employee_id:filters.employee_id,year:row.leave_year,leave_type_id:row.leave_type_id}));
@@ -427,7 +433,13 @@
       upload.set('mode','preview');
       for(const [key,file] of Object.entries(data))upload.set(key,file);
       const result=await get('/imports/workbooks/'+path,upload);
-      modal(title,details(result));
+      if(result.issues?.length)return modal(title,details(result));
+      modal(title,details(result),t('تأكيد الاستيراد','Confirm import'),async()=>{
+        upload.set('mode','import');
+        if(result.sha256)upload.set('sha256',result.sha256);
+        const saved=await get('/imports/workbooks/'+path,upload);
+        modal(title,details(saved));
+      });
     }));
     let html='';
     if(can('employees.write'))html+=form('employees',name('employees'),field('file','file'));

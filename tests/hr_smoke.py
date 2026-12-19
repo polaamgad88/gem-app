@@ -1,4 +1,5 @@
 """Offline UI contract tests. Run with Python Playwright and Chromium or Edge."""
+import os
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -163,7 +164,7 @@ def exercise(page):
 
 if __name__ == "__main__":
     with sync_playwright() as p:
-        options = {} if Path(p.chromium.executable_path).exists() else {"channel":"msedge"}
+        options = {} if os.getenv("PLAYWRIGHT_BROWSERS_PATH") or Path(p.chromium.executable_path).exists() else {"channel":"msedge"}
         browser = p.chromium.launch(**options)
         exercise(browser.new_page(viewport={"width":390,"height":844}))
         browser.close()

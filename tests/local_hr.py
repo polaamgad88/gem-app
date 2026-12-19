@@ -21,7 +21,7 @@ HOST = "127.0.0.1"
 
 
 @contextmanager
-def local_service(backend, binaries, port=0):
+def local_service(backend, binaries, port=0, upgrade=False):
     sys.path.insert(0, str(backend))
     from app import create_app
     import app
@@ -57,9 +57,15 @@ def local_service(backend, binaries, port=0):
             with conn.cursor() as c:
                 c.execute("CREATE DATABASE gemlocal CHARACTER SET utf8mb4")
                 c.execute("USE gemlocal")
+                sql = schema.read_bytes()
+                if upgrade:
+                    migration = (backend / "sql/18_hr_workspace.sql").read_bytes()
+                    base = sql.split(b"-- Additive workspace records.")[0]
+                    assert b"hr_workspace_records" not in base
+                    sql = base + b"\n" + migration + b"\n" + migration
                 subprocess.run([binaries/"mariadb.exe", "--no-defaults", "-h", HOST, "-P", str(dbport),
                                 "-uroot", "--default-character-set=utf8mb4", "gemlocal"],
-                               env=dict(os.environ, MYSQL_PWD=admin), input=schema.read_bytes(),
+                               env=dict(os.environ, MYSQL_PWD=admin), input=sql,
                                stdout=subprocess.DEVNULL, check=True)
                 c.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON gemlocal.* TO 'localhr'@'127.0.0.1' IDENTIFIED BY %s", (dbpass,))
                 c.execute("SELECT id FROM companies WHERE code='CRISTAL'")
@@ -73,6 +79,13 @@ def local_service(backend, binaries, port=0):
                               (c.lastrowid, company, role))
                     if c.rowcount != 1:
                         raise RuntimeError("Missing role "+role)
+                for role in ("hr_admin", "payroll_admin"):
+                    c.execute("""INSERT INTO system_users(company_id,login,password_hash)
+                                 VALUES(%s,%s,%s)""", (company, role+"_review", generate_password_hash(password, method="pbkdf2:sha256:600000")))
+                    c.execute("INSERT INTO user_roles(user_id,role_id) SELECT %s,id FROM roles WHERE company_id=%s AND code=%s",
+                              (c.lastrowid, company, role))
+                c.execute("INSERT INTO companies(code,name_en) VALUES('OTHER','Other test tenant')")
+                c.execute("INSERT INTO employees(company_id,employment_no,employee_status) VALUES(%s,'OTHER','active')", (c.lastrowid,))
             hr = create_app(dict(MYSQL_HOST=HOST, MYSQL_PORT=dbport, MYSQL_DATABASE="gemlocal",
                                  MYSQL_USER="localhr", MYSQL_PASSWORD=dbpass, JWT_SECRET_KEY=secrets.token_hex(48),
                                  CORS_ORIGINS=[], DEBUG=False))
@@ -97,6 +110,7 @@ def local_service(backend, binaries, port=0):
                 return service(environ, respond)
 
             with make_server(HOST, port, localhost, threaded=True) as http:
+                http.local_app = hr
                 yield http, password
         finally:
             if conn is not None:

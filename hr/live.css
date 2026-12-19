@@ -52,3 +52,10 @@
 .live .item+.item{border-top:1px solid var(--edge)}
 .live .item dl{grid-template-columns:minmax(85px,1fr) minmax(0,1.5fr)}
 .live dt{overflow-wrap:anywhere}
+.live textarea {font:inherit;resize:vertical;padding:12px;border:1px solid var(--edge);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box}
+.live dialog form>label {overflow-wrap:anywhere}
+.live dialog input,.live dialog select {width:100%;box-sizing:border-box}
+.live dialog form>.bar {position:sticky;bottom:0;padding:12px 0;background:var(--surface)}
+.live .scroll th:first-child,.live .scroll td:first-child {position:sticky;inset-inline-start:0;background:var(--surface);z-index:1}
+.live .scroll th:first-child {z-index:2;background:var(--pale)}
+@media(max-width:620px){.live .scroll th:first-child,.live .scroll td:first-child{position:static}.live dialog{padding:14px}.live .scroll td{padding:10px}}
