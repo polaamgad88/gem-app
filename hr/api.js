@@ -9,11 +9,24 @@
   }
   // Route this prefix to the HR service, including its /api path.
   const base = '/zenhr/api';
+  // Only the GEM shell supplies an Operations session. The standalone
+  // HR test page keeps the separate local login flow.
+  const sso = Boolean(document.getElementById('main-frame'));
+  const session = () => localStorage.getItem('access_token');
   let token, generation = 0;
+  if (sso) window.addEventListener('storage', event => {
+    if (event.key !== null && event.key !== 'access_token') return;
+    generation++;
+    const frame = document.getElementById('main-frame');
+    if (frame?.getAttribute('src')?.includes('hr/')) frame.src = frame.src;
+  });
   async function request(path, data, bearer = token) {
     const version = generation;
     const headers = {Accept:'application/json'};
-    if (bearer) headers.Authorization = 'Bearer ' + bearer;
+    const gem = sso && session();
+    if (sso && !gem) throw new Error('Sign in to GEM to access HR.');
+    if (gem) headers.Authorization = 'GemSession ' + gem;
+    else if (bearer) headers.Authorization = 'Bearer ' + bearer;
     const upload = data instanceof FormData || Object.prototype.toString.call(data) === '[object FormData]';
     if (data && !upload) headers['Content-Type'] = 'application/json';
     const response = await fetch(base + path, {
@@ -22,7 +35,7 @@
       body:upload ? data : JSON.stringify(data)
     });
     const result = await response.json().catch(() => null);
-    if (version !== generation) throw new Error('HR session changed');
+    if ((sso && gem !== session()) || version !== generation) throw new Error('HR session changed');
     if (response.status === 401 || (response.status === 422 && result?.message === 'Invalid token')) token = null;
     if (!result || typeof result !== 'object') throw new Error('HR API unavailable · ' + base);
     if (!response.ok) throw new Error(result.message || 'HTTP ' + response.status);
@@ -35,8 +48,10 @@
     if (old) await request('/auth/logout', {}, old);
   }
   window.GemHR = Object.freeze({
-    signedIn: () => Boolean(token),
+    sso,
+    signedIn: () => Boolean(sso ? session() : token),
     async login(values) {
+      if (sso) throw new Error('Use the GEM login');
       const response = await request('/auth/login', values, null);
       if (!response.access_token) throw new Error('Invalid HR response');
       token = response.access_token;

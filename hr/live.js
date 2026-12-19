@@ -131,6 +131,12 @@
     if(form.run) run(()=>form.run(values));
   };
   function login() {
+    if (api.sso) {
+      root.innerHTML = '<section class="panel login"><h1>GEM HR</h1>' + errorBox +
+        button(t('إعادة المحاولة','Retry'),start) + '</section>';
+      root.querySelector('[role=alert]').textContent = t('سجل الدخول إلى GEM أولاً','Please sign in to GEM first.');
+      return;
+    }
     actions=[];
     root.innerHTML=`<form class="panel login"><div class="eyebrow">GEM / HR</div><h1>${t('تسجيل الدخول للموارد البشرية','Sign in to HR')}</h1>
       <p>${t('استخدم حساب الموارد البشرية للشركة','Use your company HR account.')}</p>
@@ -139,7 +145,7 @@
   }
   async function start(){
     if (!api.signedIn()) return login();
-    root.innerHTML=`<section class="panel">GEM HR ${errorBox}${button(t('إعادة المحاولة','Retry'),start)} ${button(t('خروج','Sign out'),signOut)}</section>`;
+    root.innerHTML=`<section class="panel">GEM HR ${errorBox}${button(t('إعادة المحاولة','Retry'),start)} ${api.sso?'':button(t('خروج','Sign out'),signOut)}</section>`;
     user=await get('/auth/me');
     await openView(routes[location.pathname.split('/').pop().split('.')[0]] || 'home');
   }
@@ -285,7 +291,7 @@
     const related=[...new Set(groups.filter(g=>g.includes(view)).flat())];
     root.innerHTML=`<header class="bar"><div><div class="eyebrow">GEM / HR</div><h1>${name(view)}</h1></div>
       <div class="bar"><b>${esc(user.username)}</b>${view==='home'?'':button(name('home'),()=>openView('home'))}
-      ${button(t('تحديث','Refresh'),()=>render())}${button(t('خروج','Sign out'),signOut)}</div></header>
+      ${button(t('تحديث','Refresh'),()=>render())}${api.sso?'':button(t('خروج','Sign out'),signOut)}</div></header>
       <nav>${tabs(related)}</nav><div role="status">${esc(message)}</div>${errorBox}<main></main>`;
     if(view==='home'){$('main').innerHTML='<div class="tiles" id="overview"></div>'+dashboard()+'<nav>'+tabs(Object.keys(reports.permissions))+'</nav>';return overview();}
     if(!allowed(view)){

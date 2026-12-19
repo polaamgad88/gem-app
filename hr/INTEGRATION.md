@@ -1,6 +1,14 @@
 # GEM HR workspace
 
-Open the HR workspace in the existing GEM shell. The HR login uses company code, username and password issued by the custom HR service. The parent document keeps the HR bearer token in memory across iframe navigation. Reloading the shell requires another login. Signing out of HR calls the backend logout endpoint. GEM logout also clears the in-memory HR session and attempts revocation. Use HR sign-out first to wait for revocation.
+The full GEM shell uses the existing GEM login. Every HR request is checked using the existing GEM session. HR roles are independent of Operations permissions. An unlinked user sees an access message. Only standalone HR pages use separate local credentials. See GEM_SSO.md in the sibling HR backend for migration 19 and administrator-managed account linking.
+
+## Single sign-on before deployment
+
+From gem-app run `python -B tests/start_sso.py "C:\path\to\mariadb\bin"` with the sibling backend requirements installed. Open http://127.0.0.1:5083/ and sign in once using hr_admin and the temporary GEM password from the console. Choose GEM Human Resources in the workspace menu. Other accounts include payroll_admin, employee, hr_admin_review and payroll_admin_review. The unlinked account is an Operations admin with no HR access.
+
+This launcher uses the real GEM sign-in page and navigation with a local identity fixture, an informational Operations landing page and the real HR backend. It does not call the live Operations service. Ctrl+C stops the server. The test HR database and its local DB credentials persist under %LOCALAPPDATA%\GEM-HR-SSO\local-v1. Keep this directory private and use synthetic records only. A new test sign-in password is generated on each start. The standalone HR test on 5082 remains disposable.
+
+Run `python -B tests/hr_sso.py "C:\path\to\mariadb\bin"` with Playwright Chromium to test sign-in, navigation, access denial, logout and database persistence using a temporary profile.
 
 ## Deployment contract
 
@@ -10,7 +18,7 @@ A static server alone cannot authenticate. Verify a staging HR account first. Co
 
 ## Connected screens
 
-The route maps in `hr/live.js` and `hr/workspace.js` cover 64 entry pages. Apply backend migration 18 before using the expanded workspace. They share views where the service exposes the same records. Report pages here show source data, without ZenHR's custom export layouts.
+The route maps in `hr/live.js` and `hr/workspace.js` cover 64 entry pages. Apply backend migrations 18 and 19 before using the expanded workspace. They share views where the service exposes the same records. Report pages here show source data, without ZenHR's custom export layouts.
 
 - Dashboard summaries use the linked employee, current browser date and permitted queues. Use the date range filter for other workdays. Enter dates and times in company local time.
 - Employee directory, profile, attendance, clock actions, corrections, schedules, assignment, holidays, leave requests and decisions, balances, ledger, overtime and entries. Employee ID means the internal numeric ID shown in the directory. Employment number and terminal PIN remain separate text identifiers.

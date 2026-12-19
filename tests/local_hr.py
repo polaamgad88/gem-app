@@ -1,5 +1,7 @@
 """Run GEM HR with the sibling Flask checkout and a disposable Windows MariaDB 10.11."""
 import argparse
+import json
+from contextlib import nullcontext
 import os
 from pathlib import Path
 import secrets
@@ -21,7 +23,7 @@ HOST = "127.0.0.1"
 
 
 @contextmanager
-def local_service(backend, binaries, port=0, upgrade=False):
+def local_service(backend, binaries, port=0, upgrade=False, single_login=False, profile=None):
     sys.path.insert(0, str(backend))
     from app import create_app
     import app
@@ -32,12 +34,22 @@ def local_service(backend, binaries, port=0, upgrade=False):
         sock.bind((HOST, 0))
         dbport = sock.getsockname()[1]
     admin, dbpass, password = (secrets.token_hex(16) for _ in range(3))
-    with tempfile.TemporaryDirectory(prefix="gem-hr-") as tmp:
+    if profile:
+        if not single_login or upgrade:
+            raise ValueError("Persistent profiles are only for the local SSO fixture")
+        profile.mkdir(parents=True,exist_ok=True)
+    with (nullcontext(profile) if profile else tempfile.TemporaryDirectory(prefix="gem-hr-")) as tmp:
         data = "--datadir=" + str(Path(tmp) / "data")
-        install = subprocess.run([binaries/"mariadb-install-db.exe", data, "--password="+admin],
-                                 capture_output=True)
-        if install.returncode:
-            raise RuntimeError("Could not initialize temporary MariaDB")
+        existing = (Path(tmp)/"local-db.json").exists()
+        if existing:
+            admin,dbpass = json.loads((Path(tmp)/"local-db.json").read_text("utf8"))
+        else:
+            if (Path(tmp)/"data").exists():
+                raise RuntimeError("Incomplete local profile. Choose a new directory.")
+            install = subprocess.run([binaries/"mariadb-install-db.exe", data, "--password="+admin],
+                                     capture_output=True)
+            if install.returncode:
+                raise RuntimeError("Could not initialize temporary MariaDB")
         proc = subprocess.Popen([binaries/"mariadbd.exe", "--no-defaults", data,
                                  "--bind-address="+HOST, "--skip-name-resolve", "--port="+str(dbport)])
         conn = None
@@ -55,45 +67,59 @@ def local_service(backend, binaries, port=0, upgrade=False):
             if not conn.get_server_info().removeprefix("5.5.5-").startswith("10.11."):
                 raise RuntimeError("Use MariaDB 10.11")
             with conn.cursor() as c:
-                c.execute("CREATE DATABASE gemlocal CHARACTER SET utf8mb4")
-                c.execute("USE gemlocal")
-                sql = schema.read_bytes()
-                if upgrade:
-                    migration = (backend / "sql/18_hr_workspace.sql").read_bytes()
-                    base = sql.split(b"-- Additive workspace records.")[0]
-                    assert b"hr_workspace_records" not in base
-                    sql = base + b"\n" + migration + b"\n" + migration
-                subprocess.run([binaries/"mariadb.exe", "--no-defaults", "-h", HOST, "-P", str(dbport),
-                                "-uroot", "--default-character-set=utf8mb4", "gemlocal"],
-                               env=dict(os.environ, MYSQL_PWD=admin), input=sql,
-                               stdout=subprocess.DEVNULL, check=True)
-                c.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON gemlocal.* TO 'localhr'@'127.0.0.1' IDENTIFIED BY %s", (dbpass,))
-                c.execute("SELECT id FROM companies WHERE code='CRISTAL'")
-                company = c.fetchone()[0]
-                for i, role in enumerate(("hr_admin", "payroll_admin", "employee"), 1):
-                    c.execute("""INSERT INTO employees(company_id,employment_no,first_name_en,employee_status,hire_date)
-                                 VALUES(%s,%s,%s,'active','2025-01-01')""", (company, str(i).zfill(3), "Local "+role))
-                    c.execute("""INSERT INTO system_users(company_id,employee_id,login,password_hash)
-                                 VALUES(%s,%s,%s,%s)""", (company, c.lastrowid, role, generate_password_hash(password, method="pbkdf2:sha256:600000")))
-                    c.execute("INSERT INTO user_roles(user_id,role_id) SELECT %s,id FROM roles WHERE company_id=%s AND code=%s",
-                              (c.lastrowid, company, role))
-                    if c.rowcount != 1:
-                        raise RuntimeError("Missing role "+role)
-                for role in ("hr_admin", "payroll_admin"):
-                    c.execute("""INSERT INTO system_users(company_id,login,password_hash)
-                                 VALUES(%s,%s,%s)""", (company, role+"_review", generate_password_hash(password, method="pbkdf2:sha256:600000")))
-                    c.execute("INSERT INTO user_roles(user_id,role_id) SELECT %s,id FROM roles WHERE company_id=%s AND code=%s",
-                              (c.lastrowid, company, role))
-                c.execute("INSERT INTO companies(code,name_en) VALUES('OTHER','Other test tenant')")
-                c.execute("INSERT INTO employees(company_id,employment_no,employee_status) VALUES(%s,'OTHER','active')", (c.lastrowid,))
+                if not existing:
+                    c.execute("CREATE DATABASE gemlocal CHARACTER SET utf8mb4")
+                    c.execute("USE gemlocal")
+                    sql = schema.read_bytes()
+                    if upgrade:
+                        migration = (backend / "sql/18_hr_workspace.sql").read_bytes()
+                        base = sql.split(b"-- Additive workspace records.")[0]
+                        assert b"hr_workspace_records" not in base
+                        sql = base + b"\n" + migration + b"\n" + migration + b"\n" + (backend / "sql/19_gem_sso.sql").read_bytes()
+                    subprocess.run([binaries/"mariadb.exe", "--no-defaults", "-h", HOST, "-P", str(dbport),
+                                    "-uroot", "--default-character-set=utf8mb4", "gemlocal"],
+                                   env=dict(os.environ, MYSQL_PWD=admin), input=sql,
+                                   stdout=subprocess.DEVNULL, check=True)
+                    c.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON gemlocal.* TO 'localhr'@'127.0.0.1' IDENTIFIED BY %s", (dbpass,))
+                    c.execute("SELECT id FROM companies WHERE code='CRISTAL'")
+                    company = c.fetchone()[0]
+                    for i, role in enumerate(("hr_admin", "payroll_admin", "employee"), 1):
+                        c.execute("""INSERT INTO employees(company_id,employment_no,first_name_en,employee_status,hire_date)
+                                     VALUES(%s,%s,%s,'active','2025-01-01')""", (company, str(i).zfill(3), "Local "+role))
+                        c.execute("""INSERT INTO system_users(company_id,employee_id,login,password_hash)
+                                     VALUES(%s,%s,%s,%s)""", (company, c.lastrowid, role, generate_password_hash(password, method="pbkdf2:sha256:600000")))
+                        c.execute("INSERT INTO user_roles(user_id,role_id) SELECT %s,id FROM roles WHERE company_id=%s AND code=%s",
+                                  (c.lastrowid, company, role))
+                        if c.rowcount != 1:
+                            raise RuntimeError("Missing role "+role)
+                    for role in ("hr_admin", "payroll_admin"):
+                        c.execute("""INSERT INTO system_users(company_id,login,password_hash)
+                                     VALUES(%s,%s,%s)""", (company, role+"_review", generate_password_hash(password, method="pbkdf2:sha256:600000")))
+                        c.execute("INSERT INTO user_roles(user_id,role_id) SELECT %s,id FROM roles WHERE company_id=%s AND code=%s",
+                                  (c.lastrowid, company, role))
+                    c.execute("INSERT INTO companies(code,name_en) VALUES('OTHER','Other test tenant')")
+                    c.execute("INSERT INTO employees(company_id,employment_no,employee_status) VALUES(%s,'OTHER','active')", (c.lastrowid,))
+                    if single_login:
+                        c.execute("UPDATE system_users SET auth_provider='gem',password_hash=NULL")
+                        for uid, role in enumerate(("hr_admin","payroll_admin","employee","hr_admin_review","payroll_admin_review"),1):
+                            c.execute("""INSERT INTO gem_identity_links(provider,gem_user_id,hr_user_id)
+                                         SELECT 'local-fixture',%s,id FROM system_users WHERE company_id=%s AND login=%s""",
+                                      (uid,company,role))
+                        if profile:
+                            with (profile / "local-db.json").open("x",encoding="utf8") as handle:
+                                json.dump([admin,dbpass],handle)
             hr = create_app(dict(MYSQL_HOST=HOST, MYSQL_PORT=dbport, MYSQL_DATABASE="gemlocal",
                                  MYSQL_USER="localhr", MYSQL_PASSWORD=dbpass, JWT_SECRET_KEY=secrets.token_hex(48),
                                  CORS_ORIGINS=[], DEBUG=False))
             ui = Flask("local_hr", static_folder=None)
 
-            @ui.get("/")
-            def index():
-                return send_from_directory(ROOT/"hr", "local.html")
+            if single_login:
+                from local_identity import setup_shell
+                setup_shell(ui, ROOT, password)
+            else:
+                @ui.get("/")
+                def index():
+                    return send_from_directory(ROOT/"hr", "local.html")
 
             @ui.get("/hr/<filename>")
             def asset(filename):
@@ -110,6 +136,8 @@ def local_service(backend, binaries, port=0, upgrade=False):
                 return service(environ, respond)
 
             with make_server(HOST, port, localhost, threaded=True) as http:
+                if single_login:
+                    hr.config.update(GEM_LOCAL_FIXTURE=True, GEM_CHECKLOGIN_URL=f"http://{HOST}:{http.server_port}/api/checklogin")
                 http.local_app = hr
                 yield http, password
         finally:
