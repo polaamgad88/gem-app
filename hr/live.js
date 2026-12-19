@@ -3,6 +3,18 @@
   const api = window.GemHR;
   const root = document.body.firstElementChild;
   root.className = 'live';
+  if (location.protocol === 'file:') {
+    const ar = localStorage.getItem('gem_hr_lang') !== 'en';
+    document.documentElement.dir = ar ? 'rtl' : 'ltr';
+    document.documentElement.lang = ar ? 'ar' : 'en';
+    root.innerHTML = '<section class="panel login"><div class="eyebrow">GEM / HR</div><h1></h1><p></p>' +
+      '<a dir="ltr" href="http://127.0.0.1:5082/" target="_blank" rel="noopener noreferrer">http://127.0.0.1:5082/</a></section>';
+    root.querySelector('h1').textContent = ar ? 'شغّل خادم الموارد البشرية المحلي' : 'Start the local HR server';
+    root.querySelector('p').textContent = ar
+      ? 'لا يمكن فتح الموارد البشرية من ملف مباشر. شغّل Start-GEM-HR.cmd ثم افتح الرابط أدناه واستخدم حساب الاختبار وكلمة المرور المؤقتة.'
+      : 'HR needs an HTTP connection. Run Start-GEM-HR.cmd, then open the link below and sign in with the local test account and temporary password.';
+    return;
+  }
   const en = localStorage.getItem('gem_hr_lang') === 'en';
   const t = (ar,eng) => en ? eng : ar;
   document.documentElement.lang = t('ar','en');

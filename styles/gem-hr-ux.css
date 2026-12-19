@@ -65,3 +65,20 @@ body.dark-mode.gem-hr-rtl #ws-hr-nav details.gem-hr-time-subnav[open] summary,
 body.dark-mode.gem-hr-ltr #ws-hr-nav details.gem-hr-time-subnav[open] summary{background:#294970;border-color:#3d6189;color:#eaf3ff}
 body.dark-mode.gem-hr-rtl #ws-hr-nav .gem-hr-search-empty,
 body.dark-mode.gem-hr-ltr #ws-hr-nav .gem-hr-search-empty{color:#b4c7e0}
+
+/* Scroll the HR menu independently so the search never sits over the brand. */
+body:is(.gem-hr-rtl,.gem-hr-ltr) .drawer {overflow:hidden}
+body:is(.gem-hr-rtl,.gem-hr-ltr) .drawer-nav {
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scroll-padding-top:110px;
+}
+#ws-hr-nav .gem-hr-nav-search {background:#fff}
+body.dark-mode #ws-hr-nav .gem-hr-nav-search {background:#111827}
+@media (max-height:520px) {
+  /* Let the brand scroll away on short screens to leave space for results. */
+  body:is(.gem-hr-rtl,.gem-hr-ltr) .drawer {overflow-y:auto}
+  body:is(.gem-hr-rtl,.gem-hr-ltr) .drawer-brand {position:static}
+  body:is(.gem-hr-rtl,.gem-hr-ltr) .drawer-nav {overflow:visible;flex:none}
+}

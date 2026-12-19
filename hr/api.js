@@ -1,6 +1,8 @@
 // Loaded once by the GEM shell. HR credentials live only in this document.
 (() => {
   'use strict';
+  // A file iframe has no shared HTTP origin or /zenhr/api route.
+  if (location.protocol === 'file:') return;
   if (window.parent !== window && window.parent.GemHR) {
     window.GemHR = window.parent.GemHR;
     return;
