@@ -22,6 +22,12 @@ Use a trusted local Operations server on 127.0.0.1 port 5000 with test data only
 
 Run `python -B tests/hr_access.py "C:\path\to\mariadb\bin"` with Playwright Chromium and sibling GEM_Representative_App and Zen-Hr-backend checkouts to test the real GEM routes with synthetic SQLite data and disposable HR MariaDB.
 
+## Assign standard access in bulk
+
+Apply backend migration 20 after 19. The sandbox launcher applies it at startup. In HR user management choose **Set up employee access in bulk**. Review suggested unique work email matches against authoritative records, or paste two columns from Excel with no header (employment number including leading zeros, permanent GEM user ID). Select the verified matches, enter the review reference and confirm. Existing accounts stay unchanged. Leave uncertain identities unchecked. Keep batches to 500 or fewer.
+
+New automatic links get employee self-service. Only a non-admin GEM manager with an eligible HR team receives team access. Explicit role changes override defaults until an administrator restores automatic roles. A GEM administrator receives no elevated HR permissions by default. Sidebar grants refresh on focus, workspace menu opening and every minute in HR. HR APIs enforce authorization independently. For single new links leave all roles unchecked to use the automatic policy.
+
 ## Deployment contract
 
 Serve the frontend over HTTPS. Route the same-origin prefix `/zenhr/api/` to the custom Zen HR Flask service at `/api/`, preserving the remaining path, query string, Authorization header, method, multipart boundaries and response status. For example, `/zenhr/api/auth/me` reaches `/api/auth/me`. Keep this route separate from GEM Operations and from any SPA fallback. Disable response caching and request body logging for this route. Allow enough upload space for two 10 MiB workbooks plus multipart overhead. The prefix lives in `hr/api.js`. No production domain or device credentials are bundled.

@@ -66,6 +66,7 @@ body.dark-mode.gem-hr-ltr #ws-hr-nav details.gem-hr-time-subnav[open] summary{ba
 body.dark-mode.gem-hr-rtl #ws-hr-nav .gem-hr-search-empty,
 body.dark-mode.gem-hr-ltr #ws-hr-nav .gem-hr-search-empty{color:#b4c7e0}
 
+#ws-menu .ws-choice[hidden],#ws-hr-nav [data-denied],#ws-hr-nav .nav-group[hidden],#ws-hr-nav details[hidden]{display:none!important}
 /* Scroll the HR menu independently so the search never sits over the brand. */
 body:is(.gem-hr-rtl,.gem-hr-ltr) .drawer {overflow:hidden}
 body:is(.gem-hr-rtl,.gem-hr-ltr) .drawer-nav {

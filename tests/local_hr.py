@@ -115,6 +115,8 @@ def local_service(backend, binaries, port=0, upgrade=False, single_login=False, 
                     c.execute("USE gemlocal")
                     c.execute("SELECT id FROM companies WHERE code='CRISTAL'")
                     company = c.fetchone()[0]
+                    migration20 = (backend / "sql/20_gem_default_roles.sql").read_text("utf8")
+                    c.execute(migration20)
                     # Dedicated sandbox operator, independent of every employee identity.
                     c.execute("""SELECT id FROM system_users WHERE company_id=%s AND login='sandbox_operator'
                                  AND auth_provider='local' AND employee_id IS NULL""", (company,))

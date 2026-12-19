@@ -73,13 +73,16 @@
       const parent = a.closest('details');
       const values = [a.textContent, span?.dataset.i18nAr, span?.dataset.i18nEn, parent && groupTitle(parent)];
       const found = !q || values.some(v => norm(v).includes(q));
-      a.hidden = !found;
-      if (found) visible++;
+      a.hidden = a.hasAttribute('data-denied') || !found;
+      if (!a.hidden) visible++;
     });
     groups.forEach(g => {
       const hasMatches = [...g.querySelectorAll('a[data-page]')].some(a => !a.hidden);
-      g.hidden = !!q && !hasMatches;
+      g.hidden = !hasMatches;
       if (q && hasMatches) g.open = true;
+    });
+    nav.querySelectorAll('.nav-group').forEach(group=>{
+      group.hidden = !group.querySelector('a[data-page]:not([hidden])');
     });
     empty.hidden = !q || visible !== 0;
     empty.textContent = currentLanguage === 'en'
@@ -87,6 +90,7 @@
       : 'مفيش صفحات بالاسم ده. جرب كلمة تانية.';
     search.classList.toggle('is-filtering', !!q);
   }
+  nav.addEventListener('hr-grants',applySearch);
   function clearSearch() {
     if (!input.value) return;
     input.value = '';

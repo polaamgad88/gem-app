@@ -42,9 +42,13 @@ if __name__ == "__main__":
           Cairo_Target INTEGER,Region_Target INTEGER,local_number TEXT,abroad_number TEXT);
         CREATE TABLE revoked_tokens(token TEXT);
     """)
-    for uid, name in [(71,'reviewer'),(72,'staff')]:
+    for uid, name in [(71,'reviewer'),(72,'staff'),(73,'lead')]:
         db.execute("INSERT INTO users(user_id,username,password,role,admin) VALUES(?,?,?,'sales',1)",
                    (uid,name,hash_password("test-only")))
+    db.execute("UPDATE users SET role='manager',admin=0 WHERE user_id=73")
+    db.executemany("INSERT INTO users(user_id,username,email,role,admin) VALUES(?,?,?,'sales',0)",
+                   [(n, f'sample{n}', f'test{n}@example.invalid') for n in range(1000,1161)])
+    db.execute("UPDATE users SET email=username||'@example.invalid' WHERE user_id IN (72,73)")
     db.commit()
 
     @app.before_request

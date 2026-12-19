@@ -21,7 +21,7 @@
     save:t('Review changes','مراجعة التغييرات')
   };
   for (const [id,label] of Object.entries(labels)) $(id).textContent = label;
-  const actions = {link:t('Link account','ربط الحساب'), unlink:t('Unlink account','إلغاء الربط'),
+  const actions = {automatic:t('Restore automatic roles','استعادة الأدوار التلقائية'),link:t('Link account','ربط الحساب'), unlink:t('Unlink account','إلغاء الربط'),
     enable:t('Enable HR access','تفعيل الوصول'), disable:t('Disable HR access','تعطيل الوصول'),
     roles:t('Change roles','تعديل الأدوار')};
   const roles = {employee:t('Employee','موظف'), manager:t('Manager','مدير'), hr_admin:t('HR administrator','مسؤول موارد بشرية'),
@@ -51,6 +51,8 @@
       t('Sign in to GEM as an administrator in another tab, then refresh accounts.','سجّل الدخول إلى GEM كمسؤول في تبويب آخر ثم حدّث الحسابات.') :
       t('Verify both identities. Linking disables the HR password. Unlinking leaves it disabled.','تحقق من الهويتين. الربط يعطّل كلمة مرور الموارد البشرية وإلغاء الربط لا يعيدها.');
     $('choices').hidden = !($('action').value === 'roles' || (link && !row.user_id));
+    $('roleTitle').textContent = labels.roleTitle + (link && !row.user_id ?
+      t(' · Leave empty for automatic access',' · اتركها فارغة للصلاحيات التلقائية') : '');
     $('roles').replaceChildren();
     for (const code of state.roles) {
       const label=document.createElement('label'), box=document.createElement('input');
@@ -66,14 +68,14 @@
     if (!row) return;
     const linked=Boolean(row.gem_user_id);
     const status=linked?(row.is_active?t('Enabled','مفعّل'):t('Disabled','معطّل')):t('Unlinked','غير مرتبط');
-    $('summary').textContent=[status,row.employee_status,...(row.roles||'').split(',').map(code=>roles[code])].filter(Boolean).join(' · ');
+    $('summary').textContent=[status,row.employee_status,row.automatic_roles?t("Automatic · team checked on access","تلقائي · حسب الفريق"):null,...(row.roles||'').split(',').map(code=>roles[code])].filter(Boolean).join(' · ');
     if (row.user_id===state.actor || (linked && row.provider!==state.provider) ||
         (!state.standalone && row.auth_provider==='local')) {
       $('summary').textContent+=' · '+t('Independent review required','يتطلب مراجعة مستقلة');
       return;
     }
     $('action').replaceChildren();
-    for (const key of linked?['roles',row.is_active?'disable':'enable','unlink']:['link'])
+    for (const key of linked?['roles','automatic',row.is_active?'disable':'enable','unlink']:['link'])
       $('action').add(new Option(actions[key],key));
     $('edit').hidden=false;
     renderAction();
@@ -104,6 +106,7 @@
         } catch { users=[]; }
       }
       $('issuer').textContent=state.provider+' · '+state.employees.length+' '+t('employees','موظف')+' · '+users.length+' '+t('available GEM accounts','حساب GEM متاح');
+      window.setupGemBatch({state,users,t,api,notice,load});
       $('panel').hidden=false;
       $('query').value='';
       filter(selected);
@@ -125,16 +128,19 @@
     event.preventDefault();
     const action=$('action').value;
     const selected=[...$('roles').querySelectorAll(':checked')].map(el=>el.value);
-    if (!$('choices').hidden && !selected.length) return notice(t('Choose at least one role','اختر دورًا واحدًا على الأقل'),true);
+    const automatic=action==='link' && !row.user_id && !selected.length;
+    if (action==='roles' && !selected.length) return notice(t('Choose at least one role','اختر دورًا واحدًا على الأقل'),true);
     const data={action,roles:selected,employee_id:row.employee_id,user_id:row.user_id,auth_version:row.auth_version,
       gem_user_id:Number($('gem').value),evidence:$('evidence').value.trim()};
     const review=[actions[action],employeeLabel(row),$('gem').selectedOptions[0].text,
-      selected.map(code=>roles[code]).join(', '),data.evidence];
+      automatic?t('Automatic employee or verified manager','موظف أو مدير فريق مؤكد'):action==='automatic'?t('Replaces all roles with employee or verified team manager','استبدال جميع الأدوار بموظف أو مدير فريق'):selected.map(code=>roles[code]).join(', '),data.evidence];
     if (!confirm(review.join('\n'))) return;
     notice('');
     $('save').disabled=true;
     try {
-      await api.request('/auth/access',data);
+      const payload=automatic?{action:'batch',company_id:state.company_id,provider:state.provider,
+        evidence:data.evidence,pairs:[{employee_id:row.employee_id,employment_no:row.employment_no,gem_user_id:data.gem_user_id}]}:data;
+      await api.request('/auth/access',payload);
       await load(data.employee_id,t('HR access updated','تم تحديث الصلاحيات'));
     } catch(e) { notice(e.message,true); } finally { $('save').disabled=false; }
   };

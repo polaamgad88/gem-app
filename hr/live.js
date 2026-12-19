@@ -235,7 +235,10 @@
   Object.assign(titles,workspace.titles);
   Object.assign(routes,workspace.routes);
   const reports=window.hrReports({t,field,get,can,user:()=>user,table,button,openView,esc,iso,root});
-  const allowed = key => workspace.titles[key]?workspace.allowed(key):reports.permissions[key]?reports.allowed(key):sources()[key][2].split(' ').some(can);
+  const allowed = key => {
+    if (['employees','headcount','terminated','daily','monthly','cumulative','custom'].includes(key) && !can('reports.read')) return false;
+    return workspace.titles[key]?workspace.allowed(key):reports.permissions[key]?reports.allowed(key):sources()[key][2].split(' ').some(can);
+  };
   const tabs = keys => keys.filter(allowed).map(k=>button(name(k),()=>openView(k),view===k?'primary':'')).join('');
   const byEmployee = ['employee','balances','transactions','assignments','packages','payslips'];
   function filterFields() {

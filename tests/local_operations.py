@@ -97,7 +97,7 @@ def connect(ui, port):
         result = upstream(port, "users", token)
         if not result:
             return jsonify(message="Directory unavailable"), 403
-        return jsonify(users=[dict(username=u["username"], user_id=u["user_id"], status=u["status"])
+        return jsonify(users=[dict(username=u["username"], email=u.get("email"), user_id=u["user_id"], status=u["status"])
                               for u in result["users"] if u.get("status") == 1])
 
     def unavailable(error):

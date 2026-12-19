@@ -23,6 +23,9 @@ def exercise(browser, url, password, restart):
         page.locator('button[type=submit]').click()
         page.wait_for_url("**/index.html")
         page.locator("#ws-trigger").click()
+        if username == 'unlinked':
+            expect(page.locator('[data-workspace=hr]')).to_be_hidden()
+            return
         page.locator('[data-workspace=hr]').click()
         expect(frame.locator('[name=password]')).to_have_count(0)
 
@@ -49,7 +52,9 @@ def exercise(browser, url, password, restart):
     page.wait_for_url("**/login.html")
     assert page.request.get(endpoint,headers=headers).status==401
     login("unlinked")
-    expect(frame.locator("[role=alert]")).to_contain_text("No active HR account")
+    denied=page.evaluate("localStorage.getItem('access_token')")
+    assert page.request.get(endpoint,headers={"Authorization":"GemSession "+denied}).status==403
+    expect(page.locator('[data-workspace=hr]')).to_be_hidden()
     assert not errors, errors
     page.close()
 
