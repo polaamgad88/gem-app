@@ -21,7 +21,27 @@
     'reports.read':'hr-employees report-custom report-employee-info report-headcount report-attendance-cumulative report-employee-attendance report-daily-worksheets report-monthly-worksheets report-termination'
   };
   let last, generation=0;
-  function apply(me) {
+  const panel=document.getElementById('hr-availability');
+  const setup=panel.querySelector('a'), retry=panel.querySelector('button');
+  function showStatus(status) {
+    const ar=localStorage.getItem('gem_hr_lang')==='ar';
+    const t=(en,arabic)=>ar?arabic:en;
+    panel.dir=ar?'rtl':'ltr';
+    panel.hidden=false;
+    const admin=['1','true'].includes(localStorage.getItem('is_admin'));
+    const denied=status===403;
+    setup.hidden=!(denied && admin);
+    setup.textContent=t('HR administrator setup ↗','إعداد حسابات الموارد البشرية ↗');
+    retry.hidden=denied || status===401;
+    retry.textContent=t('Check again','إعادة المحاولة');
+    panel.querySelector('[role=status]').textContent=denied
+      ? t('No active HR access. Ask an HR administrator to check your employee link and roles.',
+          'لا توجد صلاحيات نشطة. اطلب من مسؤول الموارد البشرية مراجعة ربط حسابك وصلاحياتك.')
+      : status===401 ? t('Sign in to GEM again.','سجّل الدخول إلى GEM مرة أخرى.')
+      : t('Could not reach HR. Check the server and try again.','تعذر الاتصال بالموارد البشرية. تحقق من الخادم وأعد المحاولة.');
+  }
+  retry.onclick=refresh;
+  function apply(me,status) {
     const grants=new Set(me?.permissions||[]);
     const pages=new Set();
     if (grants.size) {
@@ -32,6 +52,8 @@
         if(grants.has(permission)) for(const name of names.split(' ')) pages.add(name);
     }
     choice.hidden=!pages.size;
+    if(pages.size) panel.hidden=true;
+    else showStatus(me ? 403 : status);
     for(const a of links) a.toggleAttribute('data-denied',!pages.has(a.dataset.page.replace(/\.html$/,'')));
     nav.dispatchEvent(new Event('hr-grants'));
     const signature=JSON.stringify([me?.user_id,me?.roles,me?.permissions,me?.employee_id]);
@@ -47,9 +69,10 @@
   }
   async function refresh() {
     const seq=++generation;
-    let me=null;
-    try { if(api.signedIn()) me=await api.request('/auth/me'); } catch {}
-    if(seq===generation) apply(me);
+    let me=null, status=401;
+    try { if(api.signedIn()) me=await api.request('/auth/me'); }
+    catch(error) { status=error.status || 503; }
+    if(seq===generation) apply(me,status);
   }
   choice.hidden=true;
   links.forEach(a=>a.setAttribute('data-denied',''));

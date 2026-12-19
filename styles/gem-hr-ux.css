@@ -67,6 +67,11 @@ body.dark-mode.gem-hr-rtl #ws-hr-nav .gem-hr-search-empty,
 body.dark-mode.gem-hr-ltr #ws-hr-nav .gem-hr-search-empty{color:#b4c7e0}
 
 #ws-menu .ws-choice[hidden],#ws-hr-nav [data-denied],#ws-hr-nav .nav-group[hidden],#ws-hr-nav details[hidden]{display:none!important}
+#hr-availability{margin:4px;padding:12px;border-radius:10px;background:#f3f7ff;color:#345075;font:12px/1.55 system-ui}
+#hr-availability [role=status]{margin-block:5px}
+#hr-availability a,#hr-availability button{color:#174fbd;font:600 12px system-ui;text-decoration:underline;background:none;border:none;padding:0;cursor:pointer}
+body.dark-mode #hr-availability{background:#223d64;color:#e2e8f0}
+body.dark-mode #hr-availability :is(a,button){color:#accdff}
 /* Scroll the HR menu independently so the search never sits over the brand. */
 body:is(.gem-hr-rtl,.gem-hr-ltr) .drawer {overflow:hidden}
 body:is(.gem-hr-rtl,.gem-hr-ltr) .drawer-nav {

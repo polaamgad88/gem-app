@@ -55,6 +55,19 @@ def exercise(browser, url, password, restart):
     denied=page.evaluate("localStorage.getItem('access_token')")
     assert page.request.get(endpoint,headers={"Authorization":"GemSession "+denied}).status==403
     expect(page.locator('[data-workspace=hr]')).to_be_hidden()
+    panel=page.locator('#hr-availability')
+    expect(panel).to_be_visible()
+    expect(panel).to_contain_text("No active HR access")
+    expect(panel.locator('a')).to_have_attribute('href','./hr/hr-access.html')
+    expect(panel.locator('a')).to_be_visible()
+    page.route('**/zenhr/api/auth/me',lambda route: route.fulfill(status=503,json={'message':'Offline'}))
+    page.locator('#ws-trigger').click()
+    page.locator('#ws-trigger').click()
+    expect(panel).to_contain_text("Could not reach HR")
+    expect(panel.locator('a')).to_be_hidden()
+    page.unroute('**/zenhr/api/auth/me')
+    panel.locator('button').click()
+    expect(panel).to_contain_text("No active HR access")
     assert not errors, errors
     page.close()
 

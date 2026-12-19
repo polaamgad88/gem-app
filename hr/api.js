@@ -38,7 +38,7 @@
     if ((sso && gem !== session()) || version !== generation) throw new Error('HR session changed');
     if (response.status === 401 || (response.status === 422 && result?.message === 'Invalid token')) token = null;
     if (!result || typeof result !== 'object') throw new Error('HR API unavailable · ' + base);
-    if (!response.ok) throw new Error(result.message || 'HTTP ' + response.status);
+    if (!response.ok) throw Object.assign(new Error(result.message || 'HTTP ' + response.status), {status:response.status});
     return result;
   }
   async function logout() {

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="./styles/shell.css" />
   <link rel="stylesheet" href="./styles/workspace-switcher.css" />
   <link rel="stylesheet" href="./styles/gem-hr-shell.css" />
-  <link rel="stylesheet" href="./styles/gem-hr-ux.css?v=3" />
+  <link rel="stylesheet" href="./styles/gem-hr-ux.css?v=4" />
   <link rel="stylesheet" href="./styles/gem-hr-time-nav.css" />
 
   <script>
@@ -54,6 +54,12 @@
       <div class="ws-menu" id="ws-menu" hidden>
         <button type="button" class="ws-choice" data-workspace="operations"><i class="fa-solid fa-chart-line"></i><span><strong>GEM Operations</strong><small>Orders, visits & logistics</small></span></button>
         <button type="button" class="ws-choice" data-workspace="hr"><i class="fa-solid fa-people-group"></i><span><strong>GEM Human Resources</strong><small>People, time & leave</small></span></button>
+        <div id="hr-availability" hidden>
+          <strong>GEM Human Resources</strong>
+          <div role="status"></div>
+          <a href="./hr/hr-access.html" target="_blank" rel="noopener" hidden></a>
+          <button type="button" hidden></button>
+        </div>
       </div>
     </div>
     <nav id="nav" class="drawer-nav">
@@ -234,11 +240,11 @@
     <iframe id="main-frame" class="stage-frame" src="./dashboard.html"></iframe>
   </main>
 
-  <script src="./hr/api.js"></script>
+  <script src="./hr/api.js?v=2"></script>
   <script src="./scripts/shell.js"></script>
   <script src="./scripts/workspace-switcher.js"></script>
   <script src="./scripts/gem-hr-ux.js?v=3"></script>
-  <script src="./scripts/hr-grants.js"></script>
+  <script src="./scripts/hr-grants.js?v=2"></script>
 </body>
 
 </html>
