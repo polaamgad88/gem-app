@@ -107,15 +107,19 @@
       if (matches.length === 1) { e.preventDefault(); matches[0].click(); clearSearch(); }
     }
   });
+  function focusSearch() {
+    input.focus({preventScroll: true});
+    input.closest('.gem-hr-nav-search').scrollIntoView({block: 'nearest'});
+  }
   document.addEventListener('keydown', e => {
     if (!isHR()) return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault(); input.focus(); input.select();
+      e.preventDefault(); focusSearch(); input.select();
     }
     if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey &&
         !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') &&
         !document.activeElement?.isContentEditable) {
-      e.preventDefault(); input.focus();
+      e.preventDefault(); focusSearch();
     }
   });
   nav.addEventListener('click', e => {

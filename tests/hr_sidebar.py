@@ -32,15 +32,24 @@ def check(browser):
         page.set_viewport_size(dict(zip(("width", "height"), size)))
         page.locator(f'#gem-hr-language [data-lang="{lang}"]').evaluate("el=>el.click()")
         page.locator("#drawer").evaluate("el=>el.classList.add('open')")
-        page.locator("#drawer").evaluate("el=>el.scrollTop=el.scrollHeight")
-        nav.evaluate("el=>el.scrollTop=el.scrollHeight")
-        b, s = brand.bounding_box(), search.bounding_box()
-        print(size, lang, "brand bottom", b["y"] + b["height"], "search top", s["y"])
-        assert s["y"] >= b["y"] + b["height"] - 1, errors
-        assert nav.evaluate("el=>el.scrollTop>0 || el.parentElement.scrollTop>0")
-        assert 0 <= s["y"] < size[1]
-        page.locator("#drawer").evaluate("el=>el.scrollTop=0")
-        nav.evaluate("el=>el.scrollTop=0")
+        drawer = page.locator("#drawer")
+        scroller = drawer if size[1] <= 520 else nav
+        scroller.evaluate("el=>el.scrollTop=0")
+        start = search.bounding_box()["y"]
+        b = brand.bounding_box()
+        assert start >= b["y"] + b["height"] - 1
+        for offset in (80, 100000):
+            moved = scroller.evaluate("(el,n)=>{el.scrollTop=n;return el.scrollTop}", offset)
+            s = search.bounding_box()
+            print(size, lang, "scrolled", moved, "search top", s["y"])
+            assert moved > 0 and abs(start - moved - s["y"]) <= 1, errors
+            if size[1] > 520:
+                assert abs(brand.bounding_box()["y"] - b["y"]) <= 1
+        assert s["y"] + s["height"] <= scroller.bounding_box()["y"] + 1
+        page.keyboard.press("Control+k")
+        expect(search.locator("input")).to_be_focused()
+        expect(search).to_be_in_viewport(ratio=0.99)
+        scroller.evaluate("el=>el.scrollTop=0")
         page.locator("#theme-toggle").evaluate("el=>el.click()")
     frame = page.frame_locator("#main-frame")
     expect(frame.get_by_role("link", name="http://127.0.0.1:5082/")).to_be_visible()

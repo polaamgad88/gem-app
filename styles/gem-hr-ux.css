@@ -3,7 +3,7 @@ body.gem-hr-rtl,
 body.gem-hr-ltr{--gem-hr-focus:#79aafb;--gem-hr-navy:#203f73;--gem-hr-blue:#2563eb}
 body.gem-hr-rtl #ws-hr-nav,
 body.gem-hr-ltr #ws-hr-nav{padding-bottom:26px}
-#ws-hr-nav .gem-hr-nav-search{position:sticky;top:0;z-index:4;padding:12px 6px 13px;background:inherit;border-bottom:1px solid #e1eaf6;margin-bottom:8px}
+#ws-hr-nav .gem-hr-nav-search{padding:12px 6px 13px;background:inherit;border-bottom:1px solid #e1eaf6;margin-bottom:8px}
 #ws-hr-nav .gem-hr-nav-search label{font-size:10px;letter-spacing:.02em;font-weight:800;color:#55729c;display:block;margin-bottom:6px}
 #ws-hr-nav .gem-hr-nav-search-field{display:flex;align-items:center;gap:8px;border:1px solid #cadcf5;background:#f8fbff;border-radius:11px;padding:0 10px;min-height:43px;transition:border-color .17s,box-shadow .17s}
 #ws-hr-nav .gem-hr-nav-search-field:focus-within{border-color:#3573e9;box-shadow:0 0 0 3px #2563eb24}
@@ -72,7 +72,6 @@ body:is(.gem-hr-rtl,.gem-hr-ltr) .drawer-nav {
   min-height:0;
   overflow-y:auto;
   overscroll-behavior:contain;
-  scroll-padding-top:110px;
 }
 #ws-hr-nav .gem-hr-nav-search {background:#fff}
 body.dark-mode #ws-hr-nav .gem-hr-nav-search {background:#111827}
