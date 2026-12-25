@@ -48,6 +48,8 @@
       pages.add('hr-dashboard');
       if (me.employee_id) pages.add('workflow-letters');
       if (me.roles.includes('system_admin') && grants.has('users.manage') && grants.has('roles.manage')) pages.add('hr-access');
+      if (me.roles.includes('hr_admin')) for(const name of ['hr-cycles','hr-leave-rules']) pages.add(name);
+      if (me.approver) pages.add('hr-approvals');
       for(const [permission,names] of Object.entries(rules))
         if(grants.has(permission)) for(const name of names.split(' ')) pages.add(name);
     }
@@ -72,6 +74,10 @@
     let me=null, status=401;
     try { if(api.signedIn()) me=await api.request('/auth/me'); }
     catch(error) { status=error.status || 503; }
+    // A chosen approver may hold no approval grant. Show the page while something waits.
+    if(me?.permissions?.length && !me.permissions.includes('leave.approve')) {
+      try { me.approver=(await api.request('/approvals/pending')).approvals.length>0; } catch { me.approver=false; }
+    }
     if(seq===generation) apply(me,status);
   }
   choice.hidden=true;

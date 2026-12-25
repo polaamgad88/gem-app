@@ -59,3 +59,11 @@
 .live .scroll th:first-child,.live .scroll td:first-child {position:sticky;inset-inline-start:0;background:var(--surface);z-index:1}
 .live .scroll th:first-child {z-index:2;background:var(--pale)}
 @media(max-width:620px){.live .scroll th:first-child,.live .scroll td:first-child{position:static}.live dialog{padding:14px}.live .scroll td{padding:10px}}
+.live dialog .pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:end}
+.live dialog h3{font-size:16px;margin:18px 0 4px;color:var(--navy)}
+.live summary{cursor:pointer;font-weight:700;padding:8px 0}
+.live .choices{max-height:220px;overflow:auto;border:1px solid var(--edge);border-radius:10px;padding:4px 12px}
+.live .choices label{display:flex;align-items:center;gap:10px;font-weight:400;margin-block:4px}
+.live dialog .choices input{width:auto;min-height:0}
+.live .steps small{display:block}
+@media(max-width:580px){.live dialog .pairs{grid-template-columns:1fr}}

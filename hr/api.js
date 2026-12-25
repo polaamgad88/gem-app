@@ -37,7 +37,7 @@
     const result = await response.json().catch(() => null);
     if ((sso && gem !== session()) || version !== generation) throw new Error('HR session changed');
     if (response.status === 401 || (response.status === 422 && result?.message === 'Invalid token')) token = null;
-    if (!result || typeof result !== 'object') throw new Error('HR API unavailable · ' + base);
+    if (!result || typeof result !== 'object') throw Object.assign(new Error('HR API unavailable · ' + base), response.status===404 ? {status:404} : {});
     if (!response.ok) throw Object.assign(new Error(result.message || 'HTTP ' + response.status), {status:response.status});
     return result;
   }

@@ -178,7 +178,6 @@
   "time-shifts": "shifts",
   "hr-leaves": "requests",
   "time-leaves": "requests",
-  "hr-approvals": "requests",
   "report-leave-balances": "balances",
   "time-adjustments": "transactions",
   "report-leave-movements": "transactions",
@@ -228,15 +227,19 @@
   }
   const groups=[
     ['employees','employee','imports'],['attendance','corrections','shifts','assignments','holidays','devices','events','mappings'],
-    ['requests','balances','transactions','corrections','overtime','entries','finance','mine'],
+    ['approvals','requests','balances','transactions','corrections','overtime','entries','finance','mine','cycles','leaverules'],
     ['periods','payslips','packages','adjustments','deductions','loans','finance','mine']
   ];
   const workspace=window.hrWorkspace({t,field,get,can,user:()=>user,table,button,openView,esc,iso,root,details,modal,post,render,labels});
   Object.assign(titles,workspace.titles);
   Object.assign(routes,workspace.routes);
+  const approvals=window.hrApprovals({t,field,get,user:()=>user,button,openView,esc,root,details,modal,post,labels});
+  Object.assign(titles,approvals.titles);
+  Object.assign(routes,approvals.routes);
   const reports=window.hrReports({t,field,get,can,user:()=>user,table,button,openView,esc,iso,root});
   const allowed = key => {
     if (['employees','headcount','terminated','daily','monthly','cumulative','custom'].includes(key) && !can('reports.read')) return false;
+    if(approvals.titles[key])return approvals.allowed(key);
     return workspace.titles[key]?workspace.allowed(key):reports.permissions[key]?reports.allowed(key):sources()[key][2].split(' ').some(can);
   };
   const tabs = keys => keys.filter(allowed).map(k=>button(name(k),()=>openView(k),view===k?'primary':'')).join('');
@@ -301,6 +304,7 @@
       $('main').innerHTML=`<section class="panel">${t('ليس لديك صلاحية عرض هذا القسم','Your account cannot access this section.')}<nav>${tabs(['mine','payslips'])}</nav></section>`;
       return;
     }
+    if(approvals.titles[view])return approvals.show(view);
     if(workspace.titles[view])return workspace.show(view);
     if(reports.permissions[view])return reports.show(view);
     if(view==='imports')return importForms();
@@ -342,7 +346,7 @@
   const employeeId=()=>field('employee_id','number',filters.employee_id);
   async function post(path,body){
     const response=await get(path,body);
-    const message=t('تم الحفظ','Saved');
+    const message=t('تم الحفظ','Saved')+(response.notice?` · ${t('هذه الإجازة تحتاج مستنداً. سلّمه للموارد البشرية لأن رفع الملفات غير متاح هنا بعد.',response.notice)}`:'');
     if(response.gateway_key){
       // Show the key before any refresh can fail. Remove it when the dialog closes.
       modal(t('مفتاح البوابة','Gateway key'),`<p>${t('احفظ المفتاح الآن في مكان آمن. يظهر مرة واحدة فقط.','Store this key securely now. It is shown only once.')}</p><code dir="ltr" class="secret">${esc(response.gateway_key)}</code>`);
@@ -361,7 +365,7 @@
     const base=leave?'/leaves':'/overtime';
     const types=(await get(base+'/types'))[leave?'leave_types':'overtime_types'];
     const key=leave?'leave_type_id':'overtime_type_id';
-    const options=types.filter(x=>unit!=='requested_hours'||x.allows_hourly).map(x=>[x.id,x.name]);
+    const options=types.filter(x=>x.can_request!==false&&(unit!=='requested_hours'?!(leave&&x.hours_only):x.allows_hourly&&!x.days_only)).map(x=>[x.id,x.name]);
     if(!options.length)throw new Error(t('لا توجد أنواع متاحة','No types available'));
     modal(name(view),field(key,options)+range+(leave?field(unit):'')+reason,t('إرسال الطلب','Submit request'),data=>{
       data[key]=Number(data[key]);
@@ -414,7 +418,8 @@
   function rowActions(row){
     const id=row.id;
     const detailPaths={loans:'/financial/loans/',finance:'/financial/requests/',payslips:'/payroll/payslips/'};
-    const info=button(t('تفاصيل','Details'),async()=>modal(name(view),details(detailPaths[view]?await get(detailPaths[view]+id):row)));
+    const info=button(t('تفاصيل','Details'),async()=>modal(name(view),details(detailPaths[view]?await get(detailPaths[view]+id):row)+
+      (['requests','overtime','corrections'].includes(view)&&typeof id==='number'?await approvals.progress(id):'')));
     const extra=workspace.rowTools(view,row,info);
     if(extra)return extra;
     if(view==='devices')return deviceActions(row);

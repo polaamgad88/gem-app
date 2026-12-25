@@ -29,6 +29,10 @@ responses = {
     "/overtime/types":{"overtime_types":[{"id":9,"name":"Test type"}]},
     "/overtime/requests":{"requests":[]},
     "/attendance":{"attendance":[]},
+    "/approvals/pending":{"approvals":[{"id":6,"request_type":"leave","employee":"Test person","requested_days":"1.00","steps":2,"step_number":1,"waiting_for":"other","note_required":True}]},
+    "/approvals/requests/6":{"steps":[{"approver":"other","status":"pending"},{"approver":"HR","status":"pending"}]},
+    "/leaves/requests/6/decision":{"status":"pending"},
+    "/approvals/cycles":{"cycles":[],"options":{"user":[{"id":4,"name":"Reviewer"}],"department":[{"id":8,"name":"Sales"}],"section":[],"location":[],"job_role":[],"employee":[],"leave_type":[]}},
 }
 posts = []
 failures = {}
@@ -123,6 +127,25 @@ def exercise(page):
     click("Confirm")
     expect(frame.locator("dialog")).to_have_count(0)
     assert posts[-1] == ("/leaves/requests/5/decision", {"decision":"approve"})
+    navigate("hr-approvals")
+    click("Approve")
+    expect(frame.locator(".steps li")).to_have_count(2)
+    fill(note="Approver is away")
+    frame.locator("dialog button[type=submit]").click()
+    expect(frame.locator("dialog")).to_have_count(0)
+    assert posts[-1] == ("/leaves/requests/6/decision", {"note":"Approver is away", "decision":"approve"})
+    navigate("hr-cycles")
+    click("New cycle")
+    fill(name="Sales leave")
+    frame.locator("[name=step1]").select_option("u4")
+    frame.get_by_text("Department", exact=False).first.click()
+    frame.get_by_label("Sales", exact=True).check()
+    click("Save")
+    expect(frame.locator("dialog")).to_have_count(0)
+    assert posts[-1] == ("/approvals/cycles", {"name":"Sales leave", "request_type":"leave", "priority":100, "is_active":False,
+        "steps":[{"approver_kind":"manager", "approver_user_id":None, "skip_after_days":None},
+                 {"approver_kind":"user", "approver_user_id":4, "skip_after_days":None}],
+        "scopes":[{"kind":"department", "id":8}]})
     navigate("hr-attendance")
     expect(frame.get_by_text("No records found")).to_be_visible()
     navigate("finance-payslips")
