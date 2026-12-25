@@ -17,12 +17,16 @@ body.gem-hr-ltr #ws-hr-nav{padding-bottom:26px}
 #ws-hr-nav details.gem-hr-time-subnav summary{min-height:46px;line-height:1.5;letter-spacing:0;gap:10px;background:#f3f7ff;color:#294e82;border:1px solid transparent;transition:background .15s,border-color .15s}
 #ws-hr-nav details.gem-hr-time-subnav summary:hover{background:#eaf2ff;border-color:#d4e5ff}
 #ws-hr-nav details.gem-hr-time-subnav[open] summary{background:#eaf2ff;border-color:#d8e6f9;color:#1e58b6}
-#ws-hr-nav details.gem-hr-time-subnav summary>span{font-size:11.5px;line-height:1.65;min-width:0;overflow-wrap:anywhere}
+#ws-hr-nav details.gem-hr-time-subnav summary>span{min-width:0;overflow-wrap:anywhere}
 #ws-hr-nav .gem-hr-time-subnav-links{padding-block:5px 9px}
-#ws-hr-nav .gem-hr-time-subnav-links a{font-size:11.5px;min-height:40px;line-height:1.6;white-space:normal;text-overflow:clip;overflow:visible;align-items:flex-start;padding-block:8px;gap:9px}
+#ws-hr-nav .gem-hr-time-subnav-links a{min-height:40px;white-space:normal;text-overflow:clip;overflow:visible;align-items:flex-start;padding-block:8px;gap:9px}
 #ws-hr-nav .gem-hr-time-subnav-links a i{margin-top:2px}
 #ws-hr-nav .gem-hr-time-subnav-links a span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 #ws-hr-nav .nav-group a{min-height:44px}
+/* One text size per kind of item: all menu links, then all section headings. */
+#ws-hr-nav a{font-size:14px;line-height:1.6}
+#ws-hr-nav .nav-group-label,
+#ws-hr-nav .gem-hr-time-subnav summary{font-size:13px;line-height:1.6;letter-spacing:0;text-transform:none}
 #ws-hr-nav a[aria-current="page"]{box-shadow:0 5px 13px #2563eb24}
 #ws-hr-nav a:focus-visible,
 #ws-hr-nav summary:focus-visible,
