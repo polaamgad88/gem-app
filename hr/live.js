@@ -333,11 +333,16 @@
     const next=button(t('التالي','Next'),()=>{page++;return render();});
     $('#results').innerHTML=table(rows)+(paged?`<div class="bar">${page>1?back:''}<span>${t('صفحة','Page')} ${page}</span>${rows.length===25?next:''}</div>`:'');
   }
+  function cell(row,k){
+    // Today's check-out may still come, so only earlier days are called missing.
+    const missing=view==='attendance'&&k==='last_out'&&!row.last_out&&row.first_in&&row.work_date<iso(today);
+    return missing?t('لم يُسجَّل انصراف','No check-out recorded'):row[k];
+  }
   function table(rows){
     if(!rows.length)return `<div class="empty">${t('لا توجد سجلات','No records found')}</div>`;
-    const keys=Object.keys(rows[0]).filter(k=>rows.some(r=>r[k]!=null)&&!['company_id','created_by','updated_by'].includes(k)&&!rows.some(r=>r[k]&&typeof r[k]==='object'));
+    const keys=Object.keys(rows[0]).filter(k=>(rows.some(r=>r[k]!=null)||(view==='attendance'&&k==='last_out'))&&!['company_id','created_by','updated_by'].includes(k)&&!rows.some(r=>r[k]&&typeof r[k]==='object'));
     return `<div class="scroll"><table><thead><tr><th>${t('إجراءات','Actions')}</th>${keys.map(k=>`<th>${esc(label(k))}</th>`).join('')}</tr></thead>
-      <tbody>${rows.map(row=>`<tr><td>${rowActions(row)}</td>${keys.map(k=>`<td dir="auto">${esc(row[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      <tbody>${rows.map(row=>`<tr><td>${rowActions(row)}</td>${keys.map(k=>`<td dir="auto">${esc(cell(row,k))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 
   const save=t('حفظ','Save'), preview=t('معاينة','Preview'), reason=field('reason');

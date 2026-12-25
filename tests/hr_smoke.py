@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://gem.test"
 TOKEN = "test-token"
-PERMS = "attendance.read attendance.manage employees.read employees.write leave.request leave.approve payroll.read_all payroll.manage payroll.read_own overtime.request overtime.approve".split()
+PERMS = "attendance.read attendance.manage employees.read employees.write leave.request leave.approve payroll.read_all payroll.manage payroll.read_own overtime.request overtime.approve reports.read".split()
 DEVICE = {"id": 3, "label": "<b>Test</b>", "enabled": 1, "serial_no": "TEST", "pending": 1}
 responses = {
     "/auth/login": {"access_token": TOKEN},
@@ -148,6 +148,19 @@ def exercise(page):
         "scopes":[{"kind":"department", "id":8}]})
     navigate("hr-attendance")
     expect(frame.get_by_text("No records found")).to_be_visible()
+    responses["/attendance"]["attendance"] = [
+        {"id":2, "work_date":"2099-01-01", "first_in":"2099-01-01T09:00:00", "last_out":None},
+        {"id":1, "work_date":"2026-04-02", "first_in":"2026-04-02T09:00:00", "last_out":None}]
+    navigate("hr-attendance")
+    expect(frame.locator("thead")).to_contain_text("Last out")
+    expect(frame.get_by_text("No check-out recorded")).to_have_count(1)
+    expect(frame.locator("tbody tr").nth(1)).to_contain_text("No check-out recorded")
+    page.evaluate("localStorage.setItem('gem_hr_lang','ar')")
+    navigate("hr-attendance")
+    expect(frame.locator("thead")).to_contain_text("الانصراف")
+    expect(frame.get_by_text("لم يُسجَّل انصراف")).to_have_count(1)
+    page.evaluate("localStorage.setItem('gem_hr_lang','en')")
+    responses["/attendance"]["attendance"] = []
     navigate("finance-payslips")
     click("Details")
     expect(frame.locator("dialog")).to_contain_text("300.00")
