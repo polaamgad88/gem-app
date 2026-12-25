@@ -1,6 +1,6 @@
 'use strict';
 // Approval inbox, approval cycles and leave rules. The API enforces every grant.
-window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,post,labels})=>{
+window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,post,labels,person,fullName,duration})=>{
   const titles={approvals:['طلبات بانتظار قراري','Waiting for my approval'],
     cycles:['دورات الموافقات','Approval cycles'],leaverules:['قواعد الإجازات','Leave rules']};
   const routes={'hr-approvals':'approvals','hr-cycles':'cycles','hr-leave-rules':'leaverules'};
@@ -15,8 +15,10 @@ window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,pos
     prorate_on_hire:'التناسب من تاريخ التعيين',employee_can_request:'يمكن للموظف طلبها',after_probation:'بعد فترة الاختبار فقط',
     once_in_service:'مرة واحدة أثناء الخدمة',counts_every_day:'تُحسب العطلات وأيام الراحة',attachment_required:'المستند مطلوب',notes_required:'السبب مطلوب'});
   const panel=html=>{root.querySelector('main').innerHTML=`<section class="panel">${html}</section>`;};
-  const grid=(heads,rows)=>rows.length?`<div class="scroll"><table><thead><tr>${heads.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(cells=>`<tr>${cells.map(c=>`<td dir="auto">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:
+  // Callers list the actions first. They are shown last, as in the other tables.
+  const last=([first,...rest])=>[...rest,first], acts=(i,all)=>i===all.length-1?' class="acts"':'';
+  const grid=(heads,rows)=>rows.length?`<div class="scroll"><table><thead><tr>${last(heads).map((h,i,all)=>`<th${acts(i,all)}>${esc(h)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(cells=>`<tr>${last(cells).map((c,i,all)=>`<td${acts(i,all)}>${i===all.length-1?c:`<bdi>${c}</bdi>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:
     `<div class="empty">${t('لا توجد سجلات','No records found')}</div>`;
   const yesNo=(key,value)=>field(key,[['yes',t('نعم','Yes')],['no',t('لا','No')]],value?'yes':'no');
   const status={approved:t('تمت الموافقة','Approved'),rejected:t('مرفوض','Rejected'),pending:t('قيد الانتظار','Waiting'),skipped:t('تم التجاوز','Skipped')};
@@ -40,13 +42,11 @@ window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,pos
   async function inbox(){
     const {approvals}=await get('/approvals/pending');
     const mine=approvals.filter(r=>!r.note_required), others=approvals.filter(r=>r.note_required);
-    const amount=r=>r.requested_days!=null?`${Number(r.requested_days)} ${t('يوم','days')}`:
-      r.requested_hours!=null?`${Number(r.requested_hours)} ${t('ساعة','hours')}`:
-      r.requested_minutes!=null?`${Number(r.requested_minutes)} ${t('دقيقة','minutes')}`:'—';
-    const when=v=>esc(v?v.slice(0,16).replace('T',' '):null);
-    const list=rows=>grid([t('إجراءات','Actions'),t('الموظف','Employee'),t('الطلب','Request'),t('من','From'),t('إلى','To'),t('المدة','Amount'),t('السبب','Reason'),t('الخطوة','Step')],
+    const when=(r,k)=>esc(r[k]?r[k].slice(0,r.requested_days!=null?10:16).replace('T',' '):null);
+    const who=r=>person(r.employee_id)&&fullName(person(r.employee_id))||r.employee;
+    const list=rows=>grid([t('إجراءات','Actions'),t('الموظف','Employee'),t('الرقم الوظيفي','Employee no.'),t('الطلب','Request'),t('من','From'),t('إلى','To'),t('المدة','Amount'),t('السبب','Reason'),t('الخطوة','Step')],
       rows.map(r=>[button(t('موافقة','Approve'),()=>decide(r,'approve',t('موافقة','Approve')),'primary')+button(t('رفض','Reject'),()=>decide(r,'reject',t('رفض','Reject')),'warn'),
-        `${esc(r.employee)}<small> ${esc(r.employment_no)}</small>`,esc(types[r.request_type])+(r.detail?' · '+esc(r.detail):''),when(r.starts_at),when(r.ends_at),amount(r),esc(r.reason),
+        `<b>${esc(who(r))}</b>`,esc(r.employment_no),esc(types[r.request_type])+(r.detail?' · '+esc(r.detail):''),when(r,'starts_at'),when(r,'ends_at'),esc(duration(r)),esc(r.reason),
         r.steps?`${r.step_number}/${r.steps} · ${esc(r.waiting_for==='HR'?t('الموارد البشرية','HR'):r.waiting_for)}`:t('قرار واحد','One decision')]));
     panel(list(mine));
     if(others.length)root.querySelector('main').insertAdjacentHTML('beforeend',

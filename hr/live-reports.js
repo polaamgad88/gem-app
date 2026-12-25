@@ -1,5 +1,5 @@
 'use strict';
-  window.hrReports = ({t,field,get,can,user,table,button,openView,esc,iso,root})=>{
+  window.hrReports = ({t,field,get,can,user,table,columns,button,openView,esc,iso,root})=>{
     const permissions={
       headcount:'employees.read',terminated:'employees.read',daily:'attendance.read',monthly:'attendance.read',
       cumulative:'attendance.read',locations:'attendance.manage',carry:'leave.approve',
@@ -99,20 +99,20 @@
         return;
       }
       const records=await load(key,data);
-      function draw(rows,page=1){
+      function draw(rows,page=1,only){
         const start=(page-1)*30;
-        output.innerHTML=table(rows.slice(start,start+30))+`<div class="bar">
-        ${page>1?button(t('السابق','Previous'),()=>draw(rows,page-1)):''}
+        output.innerHTML=table(rows.slice(start,start+30),only)+`<div class="bar">
+        ${page>1?button(t('السابق','Previous'),()=>draw(rows,page-1,only)):''}
         <span>${rows.length} ${t('سجل','records')}</span>
-        ${start+30<rows.length?button(t('التالي','Next'),()=>draw(rows,page+1)):''}</div>`;
+        ${start+30<rows.length?button(t('التالي','Next'),()=>draw(rows,page+1,only)):''}</div>`;
       }
       if(key==='custom'&&records.length){
-        const cols=Object.keys(records[0]);
-        output.insertAdjacentHTML('beforebegin',`<form class="filters" id="cols">${cols.map((k,i)=>`<label><input name="c${i}" type="checkbox" checked>${esc(k)}</label>`).join('')}<button type="submit">${t('تحديث الأعمدة','Apply columns')}</button></form>`);
+        const cols=columns(records);
+        output.insertAdjacentHTML('beforebegin',`<form class="filters" id="cols">${cols.map((c,i)=>`<label><input name="c${i}" type="checkbox" checked>${esc(c.title)}</label>`).join('')}<button type="submit">${t('تحديث الأعمدة','Apply columns')}</button></form>`);
         panel.querySelector('#cols').run=values=>{
-          const selected=cols.filter((k,i)=>values['c'+i]);
+          const selected=cols.filter((c,i)=>values['c'+i]).map(c=>c.key);
           if(!selected.length)throw new Error(t('اختر عمودًا','Select a column'));
-          draw(records.map(row=>Object.fromEntries(selected.map(k=>[k,row[k]]))));
+          draw(records,1,selected);
         };
       }
       draw(records);

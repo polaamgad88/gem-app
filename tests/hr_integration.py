@@ -24,7 +24,8 @@ def check(page, url, password):
 
     def fill(**values):
         for key, value in values.items():
-            frame.locator(f'[name="{key}"]').fill(value)
+            # Employees are chosen by name or employment number, never by internal ID.
+            frame.locator("[data-person]:visible" if key == "employee_id" else f'[name="{key}"]').last.fill(value)
 
     def login(role):
         fill(username=role, company_code="CRISTAL", password=password)
@@ -49,7 +50,7 @@ def check(page, url, password):
     expect(frame.get_by_text("LOCAL01")).to_be_visible()
     frame.locator("tbody").get_by_role("button", name="PIN mappings").click()
     click("Map PIN to employee")
-    fill(device_pin="002", employee_id="3", effective_from="2026-04-01")
+    fill(device_pin="002", employee_id="003", effective_from="2026-04-01")
     click("Save")
     expect(frame.get_by_text("002", exact=True)).to_be_visible()
     visit("report-headcount")
@@ -68,7 +69,7 @@ def check(page, url, password):
     expect(frame.locator("tbody")).to_contain_text("009")
     visit("workflow-official")
     click("New record")
-    fill(reference_code="LET-1", employee_id="3", title="Employment letter", starts_on="2026-04-01",content="Synthetic letter")
+    fill(reference_code="LET-1", employee_id="003", title="Employment letter", starts_on="2026-04-01",content="Synthetic letter")
     click("Submit for review")
     expect(frame.locator("tbody")).to_contain_text("LET-1")
     expect(frame.get_by_role("button",name="Approve",exact=True)).to_have_count(0)
@@ -77,13 +78,13 @@ def check(page, url, password):
     click("Approve")
     fill(review_note="Reviewed locally")
     frame.locator("dialog button[type=submit]").click()
-    expect(frame.locator("tbody")).to_contain_text("approved")
+    expect(frame.locator("tbody")).to_contain_text("Approved")
     click("Sign out")
     login("hr_admin")
     connected = [p.stem for p in sorted((ROOT/"hr").glob("*.html")) if "./live.js" in p.read_text("utf8")]
     for slug in connected:
         visit(slug)
-    assert len(connected)==64
+    assert len(connected)==66
     click("Sign out")
     login("payroll_admin")
     for slug in ("finance-payroll","finance-advances","finance-financial","finance-payslips","report-disciplinary","report-misc-requests"):
@@ -98,7 +99,7 @@ def check(page, url, password):
     click("Create draft")
     click("Review")
     click("Confirm")
-    expect(frame.locator("dialog")).to_contain_text("draft")
+    expect(frame.locator("dialog")).to_contain_text("Draft")
     click("Close")
     click("Payroll runs")
     expect(frame.locator("tbody")).to_contain_text("Snapshot policy")
@@ -109,18 +110,19 @@ def check(page, url, password):
          monthly_hours="240",monthly_salary_days="30",overtime_divisor_hours="240")
     click("Review")
     click("Confirm")
-    expect(frame.locator("dialog")).to_contain_text("draft")
+    expect(frame.locator("dialog")).to_contain_text("Draft")
     click("Close")
     click("Activate policy")
     click("Review")
     click("Confirm")
-    expect(frame.locator("dialog")).to_contain_text("active")
+    expect(frame.locator("dialog")).to_contain_text("Active")
     click("Close")
     visit("report-salary-packages")
     click("Add effective package")
     dialog = frame.locator("dialog")
-    for key, value in {"employee_id":"3","effective_from":"2026-01-01","basic_salary":"6000","salary_count":"12","social_insurance_salary":"0"}.items():
+    for key, value in {"effective_from":"2026-01-01","basic_salary":"6000","salary_count":"12","social_insurance_salary":"0"}.items():
         dialog.locator(f'[name="{key}"]').fill(value)
+    dialog.locator("[data-person]").fill("003")
     dialog.locator('[name=package_type]').select_option("gross")
     for flag in ("taxable","personal_exemption","family_exemption","entitled_overtime","is_resident"):
         dialog.locator(f'[name="{flag}"]').select_option("yes" if flag=="is_resident" else "no")
@@ -137,13 +139,13 @@ def check(page, url, password):
     expect(dialog).to_contain_text("Synthetic policy")
     click("Close")
     click("Calculate draft")
-    fill(employee_ids="3")
+    dialog.locator("label").filter(has_text="003").locator("[data-pick]").check()
     click("Review")
     click("Confirm")
     expect(dialog).to_contain_text("DRAFT ONLY")
     click("Close")
     click("Review run")
-    expect(dialog).to_contain_text("6000")
+    expect(dialog).to_contain_text("6,000.00")
     click("Close")
     click("Sign out")
     login("employee")

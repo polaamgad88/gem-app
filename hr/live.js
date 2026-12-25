@@ -29,7 +29,14 @@
   addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   const esc = v => String(v ?? '—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const $ = s => root.querySelector(s);
-  const get = api.request;
+  const get = (path,body) => {
+    if (body && /employees|imports/.test(path)) forget();
+    return api.request(path,body);
+  };
+  // An older cached GEM page may not have the shared store yet.
+  const local = {};
+  const memo = api.memo || (async (key,load) => local[key] ??= await load());
+  const forget = () => { api.forget?.(); for (const key in local) delete local[key]; };
   const titles = {
     home:['لوحة المعلومات','HR dashboard'], employees:['الموظفون','Employees'], employee:['الملف الوظيفي','Employee profile'],
     attendance:['الحضور والانصراف','Attendance'], devices:['أجهزة البصمة','ZKTeco devices'], mappings:['ربط الأرقام','PIN mappings'],
@@ -63,22 +70,174 @@
     remaining_days:'المتبقي',adjusted_days:'التسويات',overtime_type_id:'نوع الإضافي',amount:'القيمة',notes:'ملاحظات',request_type:'النوع',
     attachment_id:'معرّف المرفق',payroll_period_id:'فترة الرواتب',installment_count:'عدد الأقساط',first_installment_date:'أول قسط',currency:'العملة',
     pay_year:'السنة',pay_month:'الشهر',net_salary:'الصافي',basic_salary:'الأساسي',approval_status:'حالة الاعتماد',period_start:'البداية',period_end:'النهاية',
-    event_ids:'البصمات',metrics:'الحسابات',file:'ملف إكسل',attendance:'ملف الحضور',payroll:'ملف الرواتب'
+    event_ids:'البصمات',metrics:'الحسابات',file:'ملف إكسل',attendance:'ملف الحضور',payroll:'ملف الرواتب',
+    employee:'الموظف',name_en:'الاسم بالإنجليزية',name_ar:'الاسم بالعربية',search:'ابحث بالاسم أو الرقم الوظيفي',duration:'المدة',unit:'الوحدة',
+    user_email:'البريد الإلكتروني',job_role_id:'رقم المسمى الوظيفي',location_id:'رقم موقع العمل',project_id:'رقم المشروع',department_id:'رقم القسم',
+    assignment_from:'في الوظيفة الحالية منذ',shift_name:'الوردية',old_in:'الحضور المسجل',old_out:'الانصراف المسجل',clocked_minutes:'دقائق التواجد',
+    crosses_midnight:'تنتهي في اليوم التالي',is_default:'الوردية الأساسية',reported_employee_count:'عدد الموظفين',days_off:'أيام الراحة',
+    payroll_status:'حالة الراتب',converted:'تم التحويل',converted_hours:'الساعات المحوّلة',hr_recommendation:'توصية الموارد البشرية',source_type:'نوع المصدر',
+    source_row_number:'رقم الصف في الملف',source_sequence:'الترتيب في الملف',reviewed_start:'البداية بعد المراجعة',reviewed_end:'النهاية بعد المراجعة',
+    source_table:'مصدر الحركة',note:'ملاحظة',memo:'ملاحظة',created_at:'تاريخ التسجيل',loan_type:'نوع السلفة',principal_amount:'أصل المبلغ',
+    outstanding_amount:'المبلغ المتبقي',disbursement_method:'طريقة الصرف',direction:'الاتجاه',rule_name:'القاعدة',rule_type:'نوع القاعدة',
+    monetary_amount:'قيمة الخصم',deduction_days:'أيام الخصم',expected_action_count:'عدد مرات التطبيق',drop_after_days:'تسقط بعد أيام',
+    prevent_repeat_before_days:'لا تتكرر قبل أيام',run_number:'رقم التشغيل في الفترة',generated_at:'تاريخ الإنشاء',paid_days:'الأيام المدفوعة',
+    settlement_type:'نوع التسوية',payment_method:'طريقة الدفع',transfer_amount:'مبلغ التحويل',bank_name:'البنك',account_hint:'آخر أرقام الحساب',
+    social_insurance_salary:'راتب التأمينات',social_insurance_currency:'عملة التأمينات',social_insurance_rule:'قاعدة التأمينات',
+    social_insurance_start_date:'بداية التأمينات',benchmark_percent:'النسبة من المرجع ٪',package_status:'حالة الحزمة',allowances_total:'إجمالي البدلات',
+    total_salary:'إجمالي الراتب',recurring:'متكرر',personal_exemption:'إعفاء شخصي',family_exemption:'إعفاء عائلي',is_resident:'مقيم',
+    other_exemption_amount:'إعفاء آخر',salary_payments_per_year:'عدد الرواتب في السنة',source_label_hint:'وصف المصدر',budget_egp:'الميزانية',
+    allocated_egp:'الموزّع',reserved_egp:'المحجوز',total_egp:'الإجمالي بالجنيه',reserve_month:'الشهر',kind:'النوع',records:'العدد',reviewed_at:'تاريخ المراجعة',
+    policy_name:'السياسة',version_number:'الإصدار',monthly_hours:'ساعات الشهر',monthly_salary_days:'أيام الراتب الشهري',overtime_divisor_hours:'ساعات حساب الإضافي',
+    proration_method:'طريقة التناسب',tax_method:'طريقة الضريبة',insurance_method:'طريقة التأمينات'
   };
-  const label = k => (!en && labels[k]) || k.replaceAll('_',' ').replace(/^./, c=>c.toUpperCase());
+  labels.id = 'الرقم';
+  const english = {id:'No.',employment_no:'Employee no.',employee_id:'Employee',manager_id:'Manager',supervisor_id:'Supervisor',shift_id:'Shift',leave_type_id:'Leave type',
+    name_en:'Name in English',name_ar:'Name in Arabic',search:'Search by name or employee number',starts_at:'From',ends_at:'To',starts_on:'From',ends_on:'To',
+    is_provisional:'Provisional',is_default:'Default shift',is_active:'Active',crosses_midnight:'Ends next day',reported_employee_count:'Employees',user_email:'Email',old_in:'Recorded in',old_out:'Recorded out',
+    job_role_id:'Job role no.',location_id:'Work location no.',project_id:'Project no.',department_id:'Department no.',assignment_from:'In current job since'};
+  labels.employee_id = 'الموظف';
+  const sentence = s => s.replaceAll('_',' ').replace(/^./, c=>c.toUpperCase());
+  const label = k => (en ? english[k] : labels[k]) || sentence(k);
+
+  // Everyone this account may see, so tables, filters and forms can use names.
+  // Accounts without employee access keep the numbers the API returns.
+  let people = new Map(), numbers = new Map();
+  const nameIn = (p,lang) => [p['first_name_'+lang],p['last_name_'+lang]].filter(Boolean).join(' ');
+  const fullName = p => en ? nameIn(p,'en')||nameIn(p,'ar') : nameIn(p,'ar')||nameIn(p,'en');
+  const entry = p => [fullName(p),p.employment_no].filter(Boolean).join(' · ');
+  const person = id => people.get(Number(id));
+  async function fetchPeople() {
+    const rows = [];
+    for (let page=1,width=1; page<=100; page+=width,width=4) {
+      const batch = await Promise.all(Array.from({length:width},(_,i)=>get(`/employees?page=${page+i}&page_size=100`)));
+      if (batch.some(b=>!Array.isArray(b.employees))) throw new Error('Invalid HR response');
+      rows.push(...batch.flatMap(b=>b.employees));
+      if (batch.at(-1).employees.length<100) break;
+    }
+    return rows.sort((a,b)=>String(a.employment_no).localeCompare(String(b.employment_no),'en',{numeric:true}));
+  }
+  async function loadPeople() {
+    const rows = can('employees.read') ? await memo('people',fetchPeople) : [];
+    people = new Map(rows.map(p=>[p.id,p]));
+    numbers = new Map(rows.map(p=>[String(p.employment_no),p]));
+  }
+  const plain = s => String(s??'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
+  const matches = (p,search) => {
+    const text = plain([nameIn(p,'en'),nameIn(p,'ar'),p.employment_no].join(' '));
+    return plain(search).split(/\s+/).every(word=>text.includes(word));
+  };
+  // Never guess from part of a name, because forms save what is chosen here.
+  function findPerson(text) {
+    const wanted = plain(text), all = [...people.values()];
+    const exact = all.find(p=>plain(entry(p))===wanted) || all.find(p=>plain(p.employment_no)===wanted);
+    if (exact) return exact;
+    const same = all.filter(p=>[nameIn(p,'en'),nameIn(p,'ar')].some(n=>n&&plain(n)===wanted));
+    return same.length===1 ? same[0] : undefined;
+  }
+  function peopleList() {
+    return `<datalist id="people">${[...people.values()].map(p=>{
+      const other=nameIn(p,en?'ar':'en');
+      return `<option value="${esc(entry(p))}">${other&&other!==fullName(p)?esc(other):''}</option>`;}).join('')}</datalist>`;
+  }
+
+  // Leave types and shifts are also chosen and shown by name.
+  const choices = {};
+  const lists = {
+    leave_type_id:['/leaves/types','leave_types','leave.request',['transactions','balances','carry']],
+    shift_id:['/shifts','shifts','attendance.read',['attendance','assignments','daily','custom']]
+  };
+  async function loadChoices() {
+    await Promise.all(Object.entries(lists).map(async([key,[path,name,permission,views]])=>{
+      if (!views.includes(view) || !can(permission)) return;
+      choices[key] = await memo(key,async()=>(await get(path))[name].map(x=>[x.id,x.name])).catch(()=>[]);
+    }));
+  }
+
+  const words = {active:['نشط','Active'],inactive:['غير نشط','Inactive'],terminated:['انتهت خدمته','Terminated'],on_leave:['في إجازة','On leave'],unknown:['غير محدد','Unknown'],
+    pending:['قيد الانتظار','Pending'],approved:['تمت الموافقة','Approved'],rejected:['مرفوض','Rejected'],cancelled:['ملغي','Cancelled'],draft:['مسودة','Draft'],
+    processing:['قيد التنفيذ','Processing'],pending_approval:['بانتظار الاعتماد','Pending approval'],paid:['مدفوع','Paid'],unpaid:['غير مدفوع','Unpaid'],void:['ملغي','Void'],completed:['مكتمل','Completed'],
+    retired:['متوقف','Retired'],scheduled:['مجدول','Scheduled'],posted:['مُرحّل','Posted'],waived:['مُعفى','Waived'],present:['حاضر','Present'],absent:['غائب','Absent'],
+    weekend:['راحة أسبوعية','Weekend'],holiday:['عطلة','Holiday'],public_holiday:['عطلة رسمية','Public holiday'],working_day:['يوم عمل','Working day'],
+    import:['ملف مستورد','Imported file'],request:['طلب','Request'],automatic:['تلقائي','Automatic'],manual:['يدوي','Manual'],zenhr_archive:['أرشيف ZenHR','ZenHR archive'],
+    unverified:['لم يُراجع','Not verified'],excluded:['غير مدرج','Excluded'],included:['مدرج','Included'],include:['إدراج','Include'],exclude:['استبعاد','Exclude'],
+    income:['استحقاق','Income'],deduction:['خصم','Deduction'],company_expense:['تكلفة على الشركة','Company expense'],loan:['قرض','Loan'],
+    personal_loan:['قرض','Personal loan'],salary_advance:['سلفة','Salary advance'],reimbursement:['تعويض','Reimbursement'],work_deduction:['خصم عمل','Work deduction'],
+    other_deduction:['خصم آخر','Other deduction'],outside_payroll:['خارج الراتب','Outside payroll'],inside_payroll:['مع الراتب','With payroll'],
+    leave:['إجازة','Leave'],overtime:['عمل إضافي','Overtime'],attendance_correction:['تصحيح حضور','Attendance correction'],gross:['إجمالي','Gross'],net:['صافي','Net'],
+    opening:['رصيد افتتاحي','Opening'],accrual:['استحقاق','Accrual'],carryover:['ترحيل','Carryover'],approved_leave:['إجازة معتمدة','Approved leave'],
+    manual_adjustment:['تسوية يدوية','Manual adjustment'],expiry:['انتهاء الرصيد','Expired'],reversal:['إلغاء حركة','Reversal'],import_correction:['تصحيح الاستيراد','Import correction']};
+  const tones = {good:'active approved paid completed present included',bad:'terminated rejected cancelled void absent',wait:'pending pending_approval on_leave processing'};
+  const code = v => String(v).trim().toLowerCase().replace(/[ -]+/g,'_');
+  const word = v => words[code(v)] ? t(...words[code(v)]) : /^[a-z_]+$/.test(v) ? sentence(v) : v;
+  const flag = /^(is_.+|enabled|crosses_midnight|taxable|converted|recurring|entitled_overtime|.+_exemption)$/;
+  const coded = /(^|_)(status|state|direction|inclusion|recommendation|disbursement_method|source|day_type|request_type|loan_type|transaction_type|package_type|source_type)$/;
+  const amountOf = (n,unit) => {
+    const value=Number(n), names={days:['يوم','يومان','أيام'],hours:['ساعة','ساعتان','ساعات'],minutes:['دقيقة','دقيقتان','دقائق']}[unit];
+    if (!names) return `${value} ${unit||''}`.trim();
+    if (en) return `${value} ${value===1?unit.slice(0,-1):unit}`;
+    return value===2 ? names[1] : `${value} ${Number.isInteger(value)&&value>2&&value<11?names[2]:names[0]}`;
+  };
+  const duration = row => row.requested_days!=null ? amountOf(row.requested_days,'days') : row.requested_hours!=null ? amountOf(row.requested_hours,'hours') :
+    row.requested_minutes!=null ? amountOf(row.requested_minutes,'minutes') : row.amount!=null&&row.unit ? amountOf(row.amount,row.unit) : null;
+  // One readable value for a table cell or a details line, as safe HTML.
+  function show(row,k) {
+    const v = row[k];
+    if (['employee_id','manager_id','supervisor_id'].includes(k) && v!=null) return esc(person(v) ? entry(person(v)) : '#'+v);
+    if (choices[k] && v!=null) return esc(choices[k].find(([id])=>id===v)?.[1] ?? v);
+    if (v==null || v==='') return '—';
+    if (typeof v==='boolean' || (flag.test(k) && [0,1].includes(v))) return v ? t('نعم','Yes') : t('لا','No');
+    if (coded.test(k) && typeof v==='string') {
+      const old = v.match(/^ZenHR \/ (.+)$/), value = old ? old[1] : v;
+      const text = esc(word(value))+(old?`<small>${t('سجل قديم من ZenHR','Old ZenHR record')}</small>`:'');
+      const tone = Object.keys(tones).find(x=>tones[x].split(' ').includes(code(value)));
+      return /(status|state)$/.test(k) ? `<span class="tag ${tone||''}">${text}</span>` : text;
+    }
+    if (typeof v==='string' && /^\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(v)) {
+      if (v.slice(0,10)===row.work_date) return v.slice(11,16);
+      return row.requested_days!=null && /^(starts|ends)_at$/.test(k) ? `<span class="fixed">${v.slice(0,10)}</span>` : `<span class="fixed">${v.slice(0,10)}</span> ${v.slice(11,16)}`;
+    }
+    if (typeof v==='string' && /^\d\d:\d\d:\d\d$/.test(v)) return v.slice(0,5);
+    if (/^-?\d+(\.\d+)?$/.test(v)) {
+      if (/(^|_)(minutes|days|hours|multiplier|quantity)$/.test(k)) return esc(Number(v));
+      if (/(amount|salary|income|total_deductions|_total|_egp)$/.test(k)) return Number(v).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+    }
+    return /^\d{4}-\d\d-\d\d$/.test(v) ? `<span class="fixed">${v}</span>` : esc(v);
+  }
+  // The order HR reads a record in. Anything not listed goes where the star is.
+  const order = `id employee_id employment_no name_en name_ar reference_code title name policy_name version_number serial_no label branch_name device_pin
+    leave_type leave_type_id overtime_type request_type loan_type transaction_type rule_name kind project_code
+    pay_year pay_month run_number work_date holiday_date attendance_status day_type shift_name shift_id first_in last_out punched_at
+    worked_minutes lateness_minutes early_out_minutes overtime_minutes required_minutes clocked_minutes variance_minutes
+    old_in old_out requested_in requested_out leave_year starts_at ends_at starts_on ends_on period_start period_end start_time end_time
+    effective_date effective_from effective_to duration hours days requested_minutes quantity_days
+    opening_days accrued_days used_days adjusted_days remaining_days
+    basic_salary gross_salary total_income total_deductions net_salary principal_amount outstanding_amount amount currency multiplier
+    employee_status hire_date manager_id supervisor_id * status state entry_status payroll_status payroll_inclusion approval_status run_status source
+    reason note notes memo review_note content submitted_at decided_at created_at reviewed_at`.split(/\s+/);
+  const rank = k => order.includes(k) ? order.indexOf(k) : order.indexOf('*');
+  const byRank = keys => [...keys].sort((a,b)=>rank(a)-rank(b));
 
   function details(obj) {
     if(obj===null || typeof obj!=='object')return esc(obj);
     if(Array.isArray(obj))return obj.map(item=>`<div class="item">${details(item)}</div>`).join('')||'—';
-    return `<dl>${Object.entries(obj).map(([k,v])=>
-      `<dt>${esc(label(k))}</dt><dd dir="auto"${v&&typeof v==='object'?' class="nested"':''}>${details(v)}</dd>`).join('')}</dl>`;
+    const keys=byRank(Object.keys(obj)).filter(k=>k!=='company_id'&&k!=='read_only'&&!(k==='employee_id'&&obj.employee));
+    return `<dl>${keys.map(k=>{
+      const nested=obj[k]&&typeof obj[k]==='object';
+      return `<dt>${esc(label(k))}</dt><dd${nested?' class="nested"':''}>${nested?details(obj[k]):`<bdi>${show(obj,k)}</bdi>`}</dd>`;}).join('')}</dl>`;
   }
   const field = (k,type='text',val='',optional=false) => {
     const attrs = `name="${k}" ${optional?'':'required'}`;
+    const extra = optional?t(' (اختياري)',' (optional)'):'';
+    if (k==='employee_id' && people.size) {
+      const chosen = person(val);
+      return `<label>${label(k)}${extra}<input type="text" data-person list="people" dir="auto" autocomplete="off" ${optional?'':'required'}
+        placeholder="${t('اكتب الاسم أو الرقم الوظيفي','Type a name or employee number')}" value="${esc(chosen?entry(chosen):val?'#'+val:'')}"><input type="hidden" name="${k}" value="${esc(val??'')}"></label>`;
+    }
+    if (choices[k]?.length && !Array.isArray(type)) type = [['','—'],...choices[k]];
     const control = Array.isArray(type)
       ? `<select ${attrs}>${type.map(([id,n])=>`<option value="${esc(id)}" ${String(id)===String(val)?'selected':''}>${esc(n)}</option>`).join('')}</select>`
       : `<input ${attrs} type="${type}" ${type==='file'?'accept=".xlsx"':`value="${esc(val)}"`} ${type==='number'?'min="1"':type==='password'?'autocomplete="current-password"':''}>`;
-    return `<label>${label(k)}${optional?t(' (اختياري)',' (optional)'):''}${control}</label>`;
+    return `<label>${label(k)}${extra}${control}</label>`;
   };
   const submit = title => `<button class="primary" type="submit">${esc(title)}</button>`;
   const errorBox = '<div role="alert"></div>';
@@ -126,9 +285,17 @@
     if(busy)return;
     const values={};
     for (const [key,value] of new FormData(form)) {
-      if(value!=='') values[key]=form.elements.namedItem(key).type==='number'?Number(value):value;
+      if(value!=='') values[key]=form.elements.namedItem(key).type==='number'||key==='employee_id'||key in lists?Number(value):value;
     }
     if(form.run) run(()=>form.run(values));
+  };
+  root.oninput=root.onchange=e=>{
+    const box=e.target;
+    if(!box.matches('[data-person]'))return;
+    const found=findPerson(box.value);
+    box.nextElementSibling.value=found?found.id:'';
+    box.setCustomValidity(box.value.trim()&&!found?t('اختر الموظف من القائمة','Choose an employee from the list'):'');
+    if(e.type==='change'&&found)box.value=entry(found);
   };
   function login() {
     if (api.sso) {
@@ -230,13 +397,13 @@
     ['approvals','requests','balances','transactions','corrections','overtime','entries','finance','mine','cycles','leaverules'],
     ['periods','payslips','packages','adjustments','deductions','loans','finance','mine']
   ];
-  const workspace=window.hrWorkspace({t,field,get,can,user:()=>user,table,button,openView,esc,iso,root,details,modal,post,render,labels});
+  const workspace=window.hrWorkspace({t,field,get,can,user:()=>user,table,button,openView,esc,iso,root,details,modal,post,render,labels,people:()=>[...people.values()],entry});
   Object.assign(titles,workspace.titles);
   Object.assign(routes,workspace.routes);
-  const approvals=window.hrApprovals({t,field,get,user:()=>user,button,openView,esc,root,details,modal,post,labels});
+  const approvals=window.hrApprovals({t,field,get,user:()=>user,button,openView,esc,root,details,modal,post,labels,person,fullName,duration});
   Object.assign(titles,approvals.titles);
   Object.assign(routes,approvals.routes);
-  const reports=window.hrReports({t,field,get,can,user:()=>user,table,button,openView,esc,iso,root});
+  const reports=window.hrReports({t,field,get,can,user:()=>user,table,columns,button,openView,esc,iso,root});
   const allowed = key => {
     if (['employees','headcount','terminated','daily','monthly','cumulative','custom'].includes(key) && !can('reports.read')) return false;
     if(approvals.titles[key])return approvals.allowed(key);
@@ -247,6 +414,7 @@
   function filterFields() {
     const number=k=>field(k,'number',filters[k]??'');
     const employee=field('employee_id','number',filters.employee_id??user.employee_id??'');
+    if(view==='employees')return field('search','text',filters.search??'',true);
     if(view==='transactions')return employee+number('leave_type_id')+field('year','number',filters.year||today.getFullYear());
     if(byEmployee.includes(view))return employee;
     if(view==='adjustments')return number('period_id');
@@ -297,13 +465,19 @@
     const related=[...new Set(groups.filter(g=>g.includes(view)).flat())];
     root.innerHTML=`<header class="bar"><div><div class="eyebrow">GEM / HR</div><h1>${name(view)}</h1></div>
       <div class="bar"><b>${esc(user.username)}</b>${view==='home'?'':button(name('home'),()=>openView('home'))}
-      ${button(t('تحديث','Refresh'),()=>render())}${api.sso?'':button(t('خروج','Sign out'),signOut)}</div></header>
+      ${button(t('تحديث','Refresh'),()=>{forget();return render();})}${api.sso?'':button(t('خروج','Sign out'),signOut)}</div></header>
       <nav>${tabs(related)}</nav><div role="status">${esc(message)}</div>${errorBox}<main></main>`;
     if(view==='home'){$('main').innerHTML='<div class="tiles" id="overview"></div>'+dashboard()+'<nav>'+tabs(Object.keys(reports.permissions))+'</nav>';return overview();}
     if(!allowed(view)){
       $('main').innerHTML=`<section class="panel">${t('ليس لديك صلاحية عرض هذا القسم','Your account cannot access this section.')}<nav>${tabs(['mine','payslips'])}</nav></section>`;
       return;
     }
+    // The employee list itself is always read fresh. Search and paging reuse it.
+    if(view==='employees'&&page===1&&!filters.search)forget();
+    $('main').textContent=t('جار التحميل…','Loading…');
+    try {await Promise.all([loadPeople().catch(error=>{if(view==='employees'||!api.signedIn())throw error;}),loadChoices()]);}
+    finally {$('main').textContent='';}
+    root.insertAdjacentHTML('beforeend',peopleList());
     if(approvals.titles[view])return approvals.show(view);
     if(workspace.titles[view])return workspace.show(view);
     if(reports.permissions[view])return reports.show(view);
@@ -324,25 +498,59 @@
     if(paged)Object.assign(query,{page,page_size:25});
     $('#results').textContent=t('جار التحميل…','Loading…');
     let data;
-    try {data=await get(path+'?'+new URLSearchParams(query));}
+    try {data=view==='employees'?searchPeople():await get(path+'?'+new URLSearchParams(query));}
     finally {$('#results').textContent='';}
     const rows=data[key];
-    if(view==='employee'){$('#results').innerHTML=details(rows);return;}
+    if(view==='employee'){$('#results').innerHTML=profile(rows);return;}
     if(!Array.isArray(rows))throw new Error('Invalid HR response');
     const back=button(t('السابق','Previous'),()=>{page--;return render();});
     const next=button(t('التالي','Next'),()=>{page++;return render();});
-    $('#results').innerHTML=table(rows)+(paged?`<div class="bar">${page>1?back:''}<span>${t('صفحة','Page')} ${page}</span>${rows.length===25?next:''}</div>`:'');
+    $('#results').innerHTML=table(rows)+(paged?`<div class="bar">${page>1?back:''}<span>${t('صفحة','Page')} ${page}</span>${(data.more??rows.length===25)?next:''}</div>`:'');
+  }
+  function searchPeople(){
+    const found=[...people.values()].filter(p=>matches(p,filters.search));
+    return {employees:found.slice((page-1)*25,page*25),more:found.length>page*25};
+  }
+  function profile({first_name_en,last_name_en,first_name_ar,last_name_ar,id,...rest}){
+    const names={first_name_en,last_name_en,first_name_ar,last_name_ar};
+    return details({name_en:nameIn(names,'en'),name_ar:nameIn(names,'ar'),...rest});
   }
   function cell(row,k){
     // Today's check-out may still come, so only earlier days are called missing.
     const missing=view==='attendance'&&k==='last_out'&&!row.last_out&&row.first_in&&row.work_date<iso(today);
-    return missing?t('لم يُسجَّل انصراف','No check-out recorded'):row[k];
+    return missing?t('لم يُسجَّل انصراف','No check-out recorded'):show(row,k);
   }
-  function table(rows){
+  function table(rows,only){
     if(!rows.length)return `<div class="empty">${t('لا توجد سجلات','No records found')}</div>`;
-    const keys=Object.keys(rows[0]).filter(k=>(rows.some(r=>r[k]!=null)||(view==='attendance'&&k==='last_out'))&&!['company_id','created_by','updated_by'].includes(k)&&!rows.some(r=>r[k]&&typeof r[k]==='object'));
-    return `<div class="scroll"><table><thead><tr><th>${t('إجراءات','Actions')}</th>${keys.map(k=>`<th>${esc(label(k))}</th>`).join('')}</tr></thead>
-      <tbody>${rows.map(row=>`<tr><td>${rowActions(row)}</td>${keys.map(k=>`<td dir="auto">${esc(cell(row,k))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const shown=columns(rows).filter(c=>!only||only.includes(c.key));
+    return `<div class="scroll"><table><thead><tr>${shown.map(c=>`<th>${esc(c.title)}</th>`).join('')}<th class="acts">${t('إجراءات','Actions')}</th></tr></thead>
+      <tbody>${rows.map(row=>`<tr>${shown.map(c=>`<td><bdi>${c.html(row)}</bdi></td>`).join('')}<td class="acts">${rowActions(row)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  // These numbers are typed into other HR forms, so they stay visible.
+  const numbered=['periods','runs','policies','categories','devices'];
+  function columns(rows){
+    const keys=new Set(rows.flatMap(Object.keys)), has=k=>rows.some(r=>r[k]!=null);
+    const named=keys.has('first_name_en')||keys.has('first_name_ar');
+    const owner=row=>named?row:person(row.employee_id)||numbers.get(String(row.employment_no));
+    const out=[], add=(key,html,title=label(key))=>out.push({key,title,html});
+    if((named||has('employee_id')||has('employment_no'))&&!byEmployee.includes(view)){
+      const known=rows.some(owner), number=row=>row.employment_no??owner(row)?.employment_no;
+      if(known||!has('employment_no'))add('employee_id',row=>{
+        const p=owner(row);
+        return p?`<b>${esc(fullName(p)||null)}</b>`:row.employee_id!=null?esc('#'+row.employee_id):'—';
+      },label('employee'));
+      if(known||has('employment_no'))add('employment_no',row=>esc(number(row)));
+    }
+    if(['unit','requested_days','requested_hours'].some(has)){
+      add('duration',row=>esc(duration(row)));
+      for(const k of ['unit','requested_days','requested_hours','requested_minutes'])keys.delete(k);
+      if(has('unit'))keys.delete('amount');
+    }
+    const skip=k=>['employment_no','employee_id','company_id','created_by','updated_by','approved_by','reviewed_by','read_only','first_name_en','last_name_en','first_name_ar','last_name_ar'].includes(k)||
+      (k==='id'&&!numbered.includes(view))||(k==='source'&&view==='requests')||(k==='leave_type_id'&&view==='balances')||(k==='is_provisional'&&!rows.some(r=>r[k]))||
+      (k.endsWith('_id')&&!['manager_id','supervisor_id'].includes(k)&&!(choices[k]?.length&&!has(k.replace('_id','_name'))));
+    for(const k of keys)if(!skip(k)&&(has(k)||(view==='attendance'&&k==='last_out'))&&!rows.some(r=>r[k]&&typeof r[k]==='object'))add(k,row=>cell(row,k));
+    return out.sort((a,b)=>rank(a.key)-rank(b.key));
   }
 
   const save=t('حفظ','Save'), preview=t('معاينة','Preview'), reason=field('reason');
@@ -425,7 +633,7 @@
     const detailPaths={loans:'/financial/loans/',finance:'/financial/requests/',payslips:'/payroll/payslips/'};
     const info=button(t('تفاصيل','Details'),async()=>modal(name(view),details(detailPaths[view]?await get(detailPaths[view]+id):row)+
       (['requests','overtime','corrections'].includes(view)&&typeof id==='number'?await approvals.progress(id):'')));
-    const extra=workspace.rowTools(view,row,info);
+    const extra=workspace.rowTools(view,row,info,filters);
     if(extra)return extra;
     if(view==='devices')return deviceActions(row);
     if(view==='employees')return button(name('employee'),()=>openView('employee',{employee_id:id}));

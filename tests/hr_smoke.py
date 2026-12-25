@@ -17,7 +17,8 @@ responses = {
     "/devices/events": {"events":[{"employee_id":7, "device_pin":"002", "device_id":3}]},
     "/devices/3/mappings": {"mappings":[]},
     "/devices/reconcile": {"preview_sha256":"abc", "metrics":{"worked_minutes":450}},
-    "/employees":{"employees":[{"id":7,"employment_no":"007"}]},
+    "/employees":{"employees":[{"id":7,"employment_no":"007","first_name_en":"Mona","last_name_en":"Sample","first_name_ar":"منى","last_name_ar":"عينة","manager_id":8,"employee_status":"active"},
+        {"id":8,"employment_no":"10","first_name_en":"Tarek","last_name_en":"Example","employee_status":"terminated"}]},
     "/leaves/requests":{"requests":[{"id":5,"status":"pending","employee_id":7}]},
     "/leaves/types":{"leave_types":[{"id":3,"name":"Annual"}]},
     "/leaves/requests/5/decision":{"status":"approved"},
@@ -27,6 +28,7 @@ responses = {
     "/financial/requests/mine":{"requests":[]},
     "/financial/requests":{"request_id":1},
     "/overtime/types":{"overtime_types":[{"id":9,"name":"Test type"}]},
+    "/shifts":{"shifts":[{"id":1,"name":"Morning"}]},
     "/overtime/requests":{"requests":[]},
     "/attendance":{"attendance":[]},
     "/approvals/pending":{"approvals":[{"id":6,"request_type":"leave","employee":"Test person","requested_days":"1.00","steps":2,"step_number":1,"waiting_for":"other","note_required":True}]},
@@ -35,6 +37,7 @@ responses = {
     "/approvals/cycles":{"cycles":[],"options":{"user":[{"id":4,"name":"Reviewer"}],"department":[{"id":8,"name":"Sales"}],"section":[],"location":[],"job_role":[],"employee":[],"leave_type":[]}},
 }
 posts = []
+asked = []
 failures = {}
 errors = []
 
@@ -52,6 +55,8 @@ def handler(route):
         key = path[len("/zenhr/api"):]
         if key != "/auth/login" and req.headers.get("authorization") != "Bearer " + TOKEN:
             errors.append(key)
+        if req.method == "GET":
+            asked.append(req.url)
         if req.method == "POST":
             posts.append((key, req.post_data_json))
             if key == "/devices":
@@ -77,7 +82,8 @@ def exercise(page):
 
     def fill(**values):
         for key, value in values.items():
-            frame.locator(f'[name="{key}"]').fill(value)
+            # Employees are chosen by name or employment number, never by internal ID.
+            frame.locator("[data-person]:visible" if key == "employee_id" else f'[name="{key}"]').last.fill(value)
 
     def navigate(slug):
         page.locator("iframe").evaluate("(el,slug)=>el.src='/hr/'+slug+'.html'", slug)
@@ -96,7 +102,7 @@ def exercise(page):
     expect(frame.locator(".secret")).to_have_count(0)
     frame.locator("tbody").get_by_role("button", name="PIN mappings").click()
     click("Map PIN to employee")
-    fill(device_pin="002", employee_id="7", effective_from="2026-04-01")
+    fill(device_pin="002", employee_id="007", effective_from="2026-04-01")
     click("Save")
     expect(frame.locator("dialog")).to_have_count(0)
     assert posts[-1] == ("/devices/3/mappings", {"device_pin":"002", "employee_id":7, "effective_from":"2026-04-01"})
@@ -118,6 +124,9 @@ def exercise(page):
     expect(frame.locator("dialog")).to_have_count(0)
     assert posts[-1][1] == {"employee_id":7, "work_date":"2026-04-01", "mode":"apply", "preview_sha256":"abc"}
     navigate("hr-leaves")
+    # HR sees who asked, not an internal number.
+    expect(frame.locator("tbody tr").first).to_contain_text("Mona Sample")
+    expect(frame.locator("thead")).not_to_contain_text("No.")
     click("Request days")
     fill(starts_at="2026-04-01T09:00", ends_at="2026-04-01T17:00", requested_days="1", reason="test")
     click("Submit request")
@@ -184,7 +193,23 @@ def exercise(page):
     del failures["/employees"]
     fill(company_code="demo", username="demo", password="synthetic")
     click("Sign in")
-    expect(frame.get_by_text("007")).to_be_visible()
+    row = frame.locator("tbody tr").first
+    expect(row.locator("td").first).to_have_text("Mona Sample")
+    expect(row).to_contain_text("Tarek Example · 10")
+    for text, count in (("tarek", 1), ("منى", 1), ("10", 1), ("nobody", 0), ("", 2)):
+        fill(search=text)
+        click("Show")
+        expect(frame.locator("tbody tr")).to_have_count(count)
+    navigate("hr-attendance")
+    expect(frame.get_by_text("No records found")).to_be_visible()
+    calls = len(asked)
+    fill(employee_id="Tarek")
+    click("Show")
+    assert len(asked) == calls and frame.locator("[data-person]:invalid").count() == 1
+    fill(employee_id="Tarek Example")
+    click("Show")
+    expect(frame.locator("[data-person]")).to_have_value("Tarek Example · 10")
+    assert "employee_id=8" in asked[-1], asked[-1]
     responses["/auth/me"]["permissions"] = ["attendance.read"]
     navigate("hr-devices")
     expect(frame.get_by_text("Your account cannot access this section.")).to_be_visible()

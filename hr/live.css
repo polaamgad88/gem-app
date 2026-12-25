@@ -1,4 +1,4 @@
-.live {max-width:1500px;margin:auto;padding:clamp(14px,3vw,36px)}
+.live {max-width:1500px;margin:auto;padding:clamp(14px,3vw,36px);font-family:Inter,Cairo,'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:500}
 .live .panel,.live dialog {border:1px solid var(--edge);border-radius:18px;background:var(--surface);color:var(--ink);padding:clamp(15px,2vw,26px);margin-block:16px;box-shadow:0 6px 26px #17396908}
 .live .login {max-width:420px;margin:8vh auto}
 .live h1,.live h2 {margin:0;line-height:1.4;color:var(--navy)}
@@ -18,7 +18,7 @@
 .live .scroll {overflow:auto;margin-block:12px;max-height:65vh}
 .live table {width:100%;white-space:nowrap;border-collapse:collapse}
 .live th,.live td {text-align:start;padding:12px;border-bottom:1px solid var(--edge)}
-.live th {position:sticky;top:0;background:var(--pale);color:var(--navy)}
+.live th {font-weight:700;position:sticky;top:0;background:var(--pale);color:var(--navy)}
 .live tr:hover {background:var(--bg)}
 .live td button {padding:5px 10px;min-height:34px;margin-inline-end:5px}
 .live dialog {width:min(560px,94vw);margin:auto;max-height:90vh;overflow:auto}
@@ -32,7 +32,14 @@
 .live .secret {overflow-wrap:anywhere;user-select:all;display:block;padding:16px;background:var(--pale)}
 .live .eyebrow {color:#4384fc;font-weight:800;letter-spacing:1px}
 .live .empty {padding:32px;text-align:center}
-.live .tag{background:var(--pale);padding:4px 10px;border-radius:20px}
+.live .tag{display:inline-block;white-space:nowrap;background:var(--pale);padding:3px 12px;border-radius:20px;font-weight:600}
+.live .tag.good{background:#e0f5ea;color:#0b6238}
+.live .tag.bad{background:#fde8ea;color:#a3202f}
+.live .tag.wait{background:#fdf0d9;color:#7d4a00}
+.hr-dark .live .tag.good{background:#174a35;color:#b9f0d3}
+.hr-dark .live .tag.bad{background:#5b2630;color:#ffd0d5}
+.hr-dark .live .tag.wait{background:#59421a;color:#ffe2ad}
+.live .tag small{display:block;font-size:12px}
 .live :focus-visible {outline:3px solid #4384fc;outline-offset:2px}
 .live.loading {cursor:progress}
 .live.loading button {pointer-events:none;opacity:.65}
@@ -43,10 +50,15 @@
 .live #overview article:nth-child(4){border-block-start-color:#8766ce}
 .live #overview strong {display:block;font-size:18px;margin-top:10px}
 .live #overview small {display:block;font-size:14px}
-.live .scroll td:first-child {max-width:290px;white-space:normal}
-.live .scroll td:first-child button {margin-block:3px}
-.live .scroll td:not(:first-child){white-space:pre-wrap;min-width:100px;max-width:280px;overflow-wrap:anywhere}
-.live .scroll td:first-child {min-width:122px}
+.live .scroll table,.live .scroll th,.live .scroll td {font-size:15px}
+.live .scroll th {font-size:14px}
+.live .scroll td .fixed {white-space:nowrap}
+.live .scroll td {white-space:pre-wrap;min-width:90px;max-width:280px;overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+.live .scroll th {white-space:normal;min-width:90px;line-height:1.5;vertical-align:bottom}
+.live .scroll td b {font-weight:700;color:var(--navy)}
+.live .scroll td:first-child {min-width:150px}
+.live .scroll .acts {min-width:122px;max-width:300px;white-space:normal}
+.live .scroll .acts button {margin-block:3px}
 @media(max-width:580px){.live .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.live #overview article,.live .tiles button{padding:12px;overflow-wrap:anywhere}.live .filters label{width:100%}.live h1{font-size:22px}}
 .live dd.nested{grid-column:1/-1;border-inline-start:2px solid var(--edge);padding-inline-start:12px}
 .live .item+.item{border-top:1px solid var(--edge)}
@@ -56,9 +68,14 @@
 .live dialog form>label {overflow-wrap:anywhere}
 .live dialog input,.live dialog select {width:100%;box-sizing:border-box}
 .live dialog form>.bar {position:sticky;bottom:0;padding:12px 0;background:var(--surface)}
-.live .scroll th:first-child,.live .scroll td:first-child {position:sticky;inset-inline-start:0;background:var(--surface);z-index:1}
-.live .scroll th:first-child {z-index:2;background:var(--pale)}
-@media(max-width:620px){.live .scroll th:first-child,.live .scroll td:first-child{position:static}.live dialog{padding:14px}.live .scroll td{padding:10px}}
+.live .scroll td:first-child,.live .scroll td.acts {position:sticky;inset-inline-start:0;background:var(--surface);z-index:1}
+@media(hover:hover){.live .scroll tbody tr:hover td{background:var(--bg)}}
+.live .scroll .acts {box-shadow:0 0 0 1px var(--edge)}
+.live .scroll td.acts,.live .scroll th.acts {inset-inline-start:auto;inset-inline-end:0}
+.live .scroll th:first-child {inset-inline-start:0}
+.live .scroll th:first-child,.live .scroll th.acts {z-index:2}
+.live .filters [data-person],.live .filters [name=search] {min-width:min(300px,100%)}
+@media(max-width:620px){.live .scroll td:first-child,.live .scroll td.acts{position:static}.live .scroll th:first-child,.live .scroll th.acts{inset-inline:auto}.live dialog{padding:14px}.live .scroll td{padding:10px}}
 .live dialog .pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:end}
 .live dialog h3{font-size:16px;margin:18px 0 4px;color:var(--navy)}
 .live summary{cursor:pointer;font-weight:700;padding:8px 0}

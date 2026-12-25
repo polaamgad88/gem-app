@@ -1,5 +1,5 @@
 'use strict';
-window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,details,modal,post,render,labels})=>{
+window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,details,modal,post,render,labels,people,entry})=>{
   const titles={policies:['سياسات الرواتب','Payroll policies'],
   "runs": [
     "تشغيل الرواتب",
@@ -238,6 +238,11 @@ window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,det
       });
     }));
   }
+  // Accounts without the employee list still type the numbers.
+  function chooser(){
+    return people().length?`<h3>${t('الموظفون','Employees')}</h3><div class="choices">${people().map(p=>
+      `<label><input type="checkbox" data-pick value="${p.id}"><bdi>${esc(entry(p))}</bdi></label>`).join('')}</div>`:field('employee_ids');
+  }
   function employeeForm(row){
     return actionForm(row?t('تعديل الاسم','Edit name'):t('إضافة موظف','Add employee'),
       (row?'':field('employment_no')+field('hire_date','date'))+
@@ -276,7 +281,7 @@ window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,det
       button(t(...titles.runs),()=>openView('runs'))+button(t(...titles.policies),()=>openView('policies'));
     return '';
   }
-  function rowTools(view,row,info){
+  function rowTools(view,row,info,filters){
     if(view in titles){
       if(view==='policies'&&row.status==='draft')return info+actionForm(t('تفعيل السياسة','Activate policy'),
         details(row)+field('effective_from','date',row.effective_from),'/payroll/policies/'+row.id+'/activate');
@@ -284,10 +289,12 @@ window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,det
         const path='/payroll/runs/'+row.id;
         return button(t('مراجعة المسير','Review run'),async()=>modal(t(...titles.runs),details(await get(path))))+
           (row.status==='draft'?actionForm(t('تثبيت السياسة','Snapshot policy'),details(row)+number('policy_id'),path+'/policy-snapshot')+
-          actionForm(t('حساب مسودة','Calculate draft'),field('employee_ids')+
+          actionForm(t('حساب مسودة','Calculate draft'),chooser()+
           '<p>JSON · employment_allocations / component_allocations</p>'+area('employment_allocations',true)+area('component_allocations',true),
           path+'/calculate',data=>{
-            data.employee_ids=data.employee_ids.split(',').map(Number);
+            const ticked=[...root.querySelectorAll('dialog [data-pick]:checked')].map(n=>Number(n.value));
+            data.employee_ids=people().length?ticked:data.employee_ids.split(',').map(Number);
+            if(!data.employee_ids.length)throw new Error(t('اختر موظفًا واحدًا على الأقل','Choose at least one employee'));
             for(const k of ['employment_allocations','component_allocations'])if(data[k])data[k]=JSON.parse(data[k]);
             return data;
           }):'');
@@ -296,7 +303,7 @@ window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,det
     }
     if(view==='employees'&&can('employees.write'))return button(t('الملف الوظيفي','Employee profile'),()=>openView('employee',{employee_id:row.id}))+employeeForm(row);
     if(view==='balances'&&can('leave.approve')&&user().roles.includes('hr_admin')&&row.balance_id)
-      return button(t('حركات الإجازات','Leave ledger'),()=>openView('transactions',{employee_id:Number(root.querySelector('[name=employee_id]').defaultValue),year:row.leave_year,leave_type_id:row.leave_type_id}))+
+      return button(t('حركات الإجازات','Leave ledger'),()=>openView('transactions',{employee_id:Number(filters.employee_id),year:row.leave_year,leave_type_id:row.leave_type_id}))+
         actionForm(t('تسوية','Adjust balance'),details(row)+field('adjusted_days_delta')+field('reason'),'/leaves/balances/'+row.balance_id+'/adjust');
     if(view==='periods'&&can('payroll.manage'))return button(t('التسويات','Adjustments'),()=>openView('adjustments',{period_id:row.id}))+
       actionForm(t('إنشاء مسودة','Create draft'),details(row),'/payroll/runs',()=>({period_id:row.id}))+info;

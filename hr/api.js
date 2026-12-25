@@ -41,9 +41,20 @@
     if (!response.ok) throw Object.assign(new Error(result.message || 'HTTP ' + response.status), {status:response.status});
     return result;
   }
+  // Kept in memory for the HR pages and dropped with the session.
+  let kept = {};
+  async function memo(key, load) {
+    const owner = generation + '|' + (sso ? session() : token);
+    const old = kept[key];
+    if (old && old.owner === owner && Date.now() - old.at < 300000) return JSON.parse(old.value);
+    const value = await load();
+    kept[key] = {owner, at:Date.now(), value:JSON.stringify(value)};
+    return value;
+  }
   async function logout() {
     const old = token;
     token = null;
+    kept = {};
     generation++;
     if (old) await request('/auth/logout', {}, old);
   }
@@ -57,7 +68,7 @@
       token = response.access_token;
       generation++;
     },
-    request, logout
+    request, logout, memo, forget: () => { kept = {}; }
   });
   document.getElementById('logout-btn')?.addEventListener('click', () => logout().catch(() => {}));
   window.addEventListener('pagehide', () => { token = null; generation++; });
