@@ -56,7 +56,10 @@
     choice.hidden=!pages.size;
     if(pages.size) panel.hidden=true;
     else showStatus(me ? 403 : status);
-    for(const a of links) a.toggleAttribute('data-denied',!pages.has(a.dataset.page.replace(/\.html$/,'')));
+    for(const a of links) {
+      const name=a.dataset.page.replace(/\.html$/,'');
+      a.toggleAttribute('data-denied',!pages.has(name) || api.parked.includes(name));
+    }
     nav.dispatchEvent(new Event('hr-grants'));
     const signature=JSON.stringify([me?.user_id,me?.roles,me?.permissions,me?.employee_id]);
     const changed=last!==undefined && signature!==last;

@@ -58,8 +58,19 @@
     generation++;
     if (old) await request('/auth/logout', {}, old);
   }
+  // Menu items hidden for everyone. The pages still work. Delete a name to bring its item back.
+  const parked = [
+    // The same screen as another item
+    'time-logs', 'time-leaves', 'time-shifts', 'report-employee-info', 'report-employee-attendance',
+    'report-leave-movements', 'report-payroll', 'report-advances',
+    // Not needed now
+    'workflow-tasks', 'report-misc-requests', 'time-carryover', 'workflow-templates', 'workflow-feedback',
+    'report-competencies', 'finance-flights', 'report-flight-movements', 'finance-parttime',
+    'finance-project-timeline', 'finance-timeline-comparison', 'finance-project-summary',
+    'report-bank-nonpayroll', 'report-competitive-ratio'
+  ];
   window.GemHR = Object.freeze({
-    sso,
+    sso, parked,
     signedIn: () => Boolean(sso ? session() : token),
     async login(values) {
       if (sso) throw new Error('Use the GEM login');

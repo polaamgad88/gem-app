@@ -442,7 +442,12 @@
     leaverules:['أيام كل نوع إجازة وشروط طلبه.','Days and conditions for each leave type.']
   };
   // An approver chosen in a cycle may hold no approval grant. Others need no link to an empty inbox.
-  const offered = k => allowed(k) && (k!=='approvals'||view===k||can('leave.approve'));
+  // A view leaves the tabs too when every menu item that opens it is hidden in api.js.
+  const parked = k => {
+    const pages=Object.keys(routes).filter(page=>routes[page]===k);
+    return pages.length>0 && pages.every(page=>(api.parked||[]).includes(page));
+  };
+  const offered = k => allowed(k) && (k!=='approvals'||view===k||can('leave.approve')) && (view===k||!parked(k));
   const workspace=window.hrWorkspace({t,field,get,can,user:()=>user,table,button,openView,esc,iso,root,details,modal,post,render,labels,people:()=>[...people.values()],entry});
   Object.assign(titles,workspace.titles);
   Object.assign(routes,workspace.routes);
