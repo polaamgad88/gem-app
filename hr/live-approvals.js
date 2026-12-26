@@ -1,6 +1,6 @@
 'use strict';
 // Approval inbox, approval cycles and leave rules. The API enforces every grant.
-window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,post,labels,person,fullName,duration})=>{
+window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,post,labels,person,fullName,duration,show:cell})=>{
   const titles={approvals:['طلبات بانتظار قراري','Waiting for my approval'],
     cycles:['دورات الموافقات','Approval cycles'],leaverules:['قواعد الإجازات','Leave rules']};
   const routes={'hr-approvals':'approvals','hr-cycles':'cycles','hr-leave-rules':'leaverules'};
@@ -39,8 +39,24 @@ window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,pos
     modal(title,details(summary)+await progress(row.id)+why+(steps?field('note','text','',!note_required):''),title,
       data=>post(paths[row.request_type]+row.id+'/decision',{...data,decision:op}));
   }
+  // ZenHR stays official: a decision here is a record for HR and changes no balance.
+  function decideZenhr(row,op){
+    const title={approve:t('موافقة','Approve'),reject:t('رفض','Reject'),undo:t('إلغاء القرار','Undo decision')}[op];
+    const {status,source,employment_no,amount,unit,...summary}=row;
+    summary.duration=duration(row);
+    modal(title,`<p class="note">${op==='undo'?t('سيعود الطلب معلقاً هنا. إذا كنت سجلت القرار في ZenHR فعدّله هناك أيضاً.','The request goes back to pending here. If you entered the decision in ZenHR, change it there too.'):
+      t('يُحفظ القرار هنا فقط ولا يصل إلى ZenHR. سجّل نفس القرار في ZenHR أيضاً، ورصيد الإجازات يتغير بعد تحديث البيانات منه.','This is saved here only. It is not sent to ZenHR. Enter the same decision in ZenHR too. The leave balance changes after the next ZenHR data update.')}</p>`+
+      details(summary)+(op==='undo'?'':field('note','text','',true)),title,
+      data=>post(`/leaves/zenhr-requests/${row.id.replace('archive-','')}/decision`,{...data,decision:op}));
+  }
+  function zenhrActions(row){
+    // An HR service without this update does not send zenhr_status.
+    if(String(row.zenhr_status).toLowerCase()!=='pending')return '';
+    if(row.decision)return button(t('إلغاء القرار','Undo decision'),()=>decideZenhr(row,'undo'));
+    return button(t('موافقة','Approve'),()=>decideZenhr(row,'approve'),'primary')+button(t('رفض','Reject'),()=>decideZenhr(row,'reject'),'warn');
+  }
   async function inbox(){
-    const {approvals}=await get('/approvals/pending');
+    const {approvals,zenhr=[]}=await get('/approvals/pending');
     const mine=approvals.filter(r=>!r.note_required), others=approvals.filter(r=>r.note_required);
     const when=(r,k)=>esc(r[k]?r[k].slice(0,r.requested_days!=null?10:16).replace('T',' '):null);
     const who=r=>person(r.employee_id)&&fullName(person(r.employee_id))||r.employee;
@@ -48,9 +64,15 @@ window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,pos
       rows.map(r=>[button(t('موافقة','Approve'),()=>decide(r,'approve',t('موافقة','Approve')),'primary')+button(t('رفض','Reject'),()=>decide(r,'reject',t('رفض','Reject')),'warn'),
         `<b>${esc(who(r))}</b>`,esc(r.employment_no),esc(types[r.request_type])+(r.detail?' · '+esc(r.detail):''),when(r,'starts_at'),when(r,'ends_at'),esc(duration(r)),esc(r.reason),
         r.steps?`${r.step_number}/${r.steps} · ${esc(r.waiting_for==='HR'?t('الموارد البشرية','HR'):r.waiting_for)}`:t('قرار واحد','One decision')]));
-    panel(list(mine));
+    const count=n=>` <span class="tag">${n}</span>`;
+    panel(`<h2>${t('بانتظار قراري','Waiting for me')}${count(mine.length)}</h2>`+(mine.length?list(mine):`<p class="none">${t('لا يوجد طلب جديد ينتظر قرارك.','No new request is waiting for you.')}</p>`));
     if(others.length)root.querySelector('main').insertAdjacentHTML('beforeend',
-      `<section class="panel"><h2>${t('بانتظار آخرين','Waiting for others')}</h2>${list(others)}</section>`);
+      `<section class="panel"><h2>${t('بانتظار آخرين','Waiting for others')}${count(others.length)}</h2>${list(others)}</section>`);
+    if(zenhr.length)root.querySelector('main').insertAdjacentHTML('beforeend',
+      `<section class="panel"><h2>${t('إجازات معلقة في ZenHR','Leave still pending in ZenHR')}${count(zenhr.length)}</h2>
+      <p class="note">${t('القرار يُحفظ هنا فقط. سجّله في ZenHR أيضاً.','A decision is saved here only. Enter it in ZenHR too.')}</p>${
+      grid([t('إجراءات','Actions'),t('الموظف','Employee'),t('الرقم الوظيفي','Employee no.'),t('الإجازة','Leave'),t('من','From'),t('إلى','To'),t('المدة','Amount')],
+        zenhr.map(r=>[zenhrActions(r),`<b>${esc(person(r.employee_id)&&fullName(person(r.employee_id))||'#'+r.employment_no)}</b>`,esc(r.employment_no),esc(r.leave_type),cell(r,'starts_at'),cell(r,'ends_at'),esc(duration(r))]))}</section>`);
   }
 
   const kinds={department:t('القسم','Department'),section:t('الشعبة','Section'),location:t('موقع العمل','Work location'),
@@ -147,10 +169,10 @@ window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,pos
     try {await ({approvals:inbox,cycles,leaverules})[view]();}
     catch(error) {
       if(error.status!==404)throw error;
-      // The HR service may not have the approvals update yet. Keep the original request list.
-      if(view==='approvals')return openView('requests');
-      panel(`<p>${t('هذه الصفحة تحتاج تحديث خدمة الموارد البشرية أولاً.','This page needs the HR service update first.')}</p>`);
+      // The HR service may not have the approvals update yet. Say so instead of opening another page.
+      panel(`<p>${t('هذه الصفحة تحتاج تحديث خدمة الموارد البشرية أولاً.','This page needs the HR service update first.')}</p>`+
+        (view==='approvals'?`<div class="bar start">${button(t('طلبات الإجازة','Leave requests'),()=>openView('requests'))}</div>`:''));
     }
   }
-  return {titles,routes,allowed,show,progress};
+  return {titles,routes,allowed,show,progress,zenhrActions};
 };

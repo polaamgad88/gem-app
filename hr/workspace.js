@@ -1,6 +1,6 @@
 'use strict';
 window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,details,modal,post,render,labels,people,entry})=>{
-  const titles={policies:['سياسات الرواتب','Payroll policies'],
+  const titles={draft:['مسودة الرواتب','Payroll draft'],policies:['سياسات الرواتب','Payroll policies'],
   "runs": [
     "تشغيل الرواتب",
     "Payroll runs"
@@ -184,6 +184,7 @@ window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,det
       root.querySelector('main').innerHTML='<section class="panel">'+add+table(data.policies)+'</section>';
       return;
     }
+    if(k==='draft')return draft(filters.run_id);
     const record=k in fields||k==='letters';
     const today=iso(new Date());
     let inputs='',hint=t('المبالغ بالجنيه. الاعتماد منفصل عن الرواتب والصرف.','Amounts are EGP. Review decisions never post payroll or payments.');
@@ -216,6 +217,20 @@ window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,det
     panel.querySelector('#records').innerHTML=table(rows)+`<div class="bar">${page>1?button(t('السابق','Previous'),()=>show(k,filters,page-1)):''}
       ${k==='bank'&&rows.length?button(t('تصدير الصفحة المحجوبة','Export masked page'),()=>csv(rows)):''}
       ${rows.length===30?button(t('التالي','Next'),()=>show(k,filters,page+1)):''}</div>`;
+  }
+  async function draft(id){
+    const {run,payslips}=await get('/payroll/runs/'+id);
+    const sum=key=>payslips.reduce((n,s)=>n+Number(s[key]),0).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const zero=payslips.filter(s=>Number(s.net_salary)===0).length;
+    const card=(title,value)=>`<article><span>${title}</span><strong><bdi>${value}</bdi></strong></article>`;
+    root.querySelector('main').innerHTML=`<div class="tiles figures">${card(t('الفترة','Period'),String(run.pay_month).padStart(2,'0')+'/'+run.pay_year)+
+        card(t('عدد القسائم','Payslips'),payslips.length)+card(t('إجمالي الاستحقاقات','Total income'),sum('total_income'))+
+        card(t('إجمالي الخصومات','Total deductions'),sum('total_deductions'))+card(t('إجمالي الصافي','Total net pay'),sum('net_salary'))}</div>
+      <section class="panel"><p class="note">${run.source_report_name?t('هذه المسودة مستوردة من ZenHR للمراجعة فقط، ولا يُعاد حسابها هنا.','This draft came from ZenHR. It is for review only and is not recalculated here.'):
+        t('هذه المسودة أُنشئت هنا. تحتاج سياسة رواتب مفعّلة وحزمة راتب لكل موظف قبل حسابها من صفحة تشغيل الرواتب.','This draft was created here. It needs an active payroll policy and a salary package for each employee before you calculate it in Payroll runs.')}
+        ${zero?`<br>${t('قسائم صافيها 0.00','Payslips with 0.00 net pay')}: <b>${zero}</b>`:''}</p>
+      ${run.source_report_name?'':`<div class="bar start">${button(t(...titles.runs),()=>openView('runs'))+button(t(...titles.policies),()=>openView('policies'))}</div>`}
+      ${table(payslips)}</section>`;
   }
   function review(k,row){
     if(!(k in fields)||row.state!=='pending'||row.created_by===user().user_id||row.employee_id===user().employee_id)return '';
@@ -287,8 +302,8 @@ window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,det
         details(row)+field('effective_from','date',row.effective_from),'/payroll/policies/'+row.id+'/activate');
       if(view==='runs'){
         const path='/payroll/runs/'+row.id;
-        return button(t('مراجعة المسير','Review run'),async()=>modal(t(...titles.runs),details(await get(path))))+
-          (row.status==='draft'?actionForm(t('تثبيت السياسة','Snapshot policy'),details(row)+number('policy_id'),path+'/policy-snapshot')+
+        return button(t('فتح المسودة','Open draft'),()=>openView('draft',{run_id:row.id}),'primary')+
+          (row.status==='draft'&&!row.imported?actionForm(t('تثبيت السياسة','Snapshot policy'),details(row)+number('policy_id'),path+'/policy-snapshot')+
           actionForm(t('حساب مسودة','Calculate draft'),chooser()+
           '<p>JSON · employment_allocations / component_allocations</p>'+area('employment_allocations',true)+area('component_allocations',true),
           path+'/calculate',data=>{
@@ -305,8 +320,10 @@ window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,det
     if(view==='balances'&&can('leave.approve')&&user().roles.some(role=>['hr_admin','system_admin'].includes(role))&&row.balance_id)
       return button(t('حركات الإجازات','Leave ledger'),()=>openView('transactions',{employee_id:Number(filters.employee_id),year:row.leave_year,leave_type_id:row.leave_type_id}))+
         actionForm(t('تسوية','Adjust balance'),details(row)+field('adjusted_days_delta')+field('reason'),'/leaves/balances/'+row.balance_id+'/adjust');
-    if(view==='periods'&&can('payroll.manage'))return button(t('التسويات','Adjustments'),()=>openView('adjustments',{period_id:row.id}))+
-      actionForm(t('إنشاء مسودة','Create draft'),details(row),'/payroll/runs',()=>({period_id:row.id}))+info;
+    if(view==='periods'&&can('payroll.manage'))return (row.run_id?button(t('فتح المسودة','Open draft'),()=>openView('draft',{run_id:row.run_id}),'primary'):
+      button(t('إنشاء مسودة','Create draft'),()=>modal(t('إنشاء مسودة','Create draft'),details(row),confirm,async()=>
+        openView('draft',{run_id:(await get('/payroll/runs',{period_id:row.id})).run_id})),'primary'))+
+      button(t('التسويات','Adjustments'),()=>openView('adjustments',{period_id:row.id}))+info;
     return '';
   }
   return {routes,titles,allowed,show,tools,rowTools};

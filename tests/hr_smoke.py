@@ -29,10 +29,19 @@ responses = {
     "/financial/requests/mine":{"requests":[]},
     "/financial/requests":{"request_id":1},
     "/overtime/types":{"overtime_types":[{"id":9,"name":"Test type"}]},
-    "/shifts":{"shifts":[{"id":1,"name":"Morning"}]},
+    "/shifts":{"shifts":[{"id":1,"name":"Morning","start_time":"09:00:00","end_time":"17:00:00","days_off":[5]}]},
+    "/shifts/assignments":{"assignments":[{"id":1,"shift_id":1,"shift_name":"Morning","effective_from":"2026-01-01","effective_to":None}]},
+    "/leaves/balances/7":{"balances":[{"name":"Annual","leave_year":2026,"used_days":"7.000","remaining_days":"7.000"}]},
+    "/leaves/zenhr-requests/44/decision":{"status":"rejected"},
+    "/attendance/corrections":{"corrections":[]},
+    "/payroll/periods":{"periods":[{"id":1,"pay_year":2026,"pay_month":11,"run_id":2},{"id":2,"pay_year":2026,"pay_month":12,"run_id":None}]},
+    "/payroll/runs":{"run_id":3},
+    "/payroll/runs/2":{"run":{"pay_year":2026,"pay_month":11,"source_report_name":"x"},"payslips":[{"id":19,"employee_id":7,"net_salary":"300.00"}]},
+    "/payroll/runs/3":{"run":{"pay_year":2026,"pay_month":12},"payslips":[]},
     "/overtime/requests":{"requests":[]},
     "/attendance":{"attendance":[]},
-    "/approvals/pending":{"approvals":[{"id":6,"request_type":"leave","employee":"Test person","requested_days":"1.00","steps":2,"step_number":1,"waiting_for":"other","note_required":True}]},
+    "/approvals/pending":{"approvals":[{"id":6,"request_type":"leave","employee":"Test person","requested_days":"1.00","steps":2,"step_number":1,"waiting_for":"other","note_required":True}],
+        "zenhr":[{"id":"archive-44","employee_id":7,"employment_no":"007","leave_type":"Sick","starts_at":"2026-12-21","ends_at":"2026-12-21","amount":1,"unit":"days","status":"ZenHR / Pending","zenhr_status":"Pending","read_only":True}]},
     "/approvals/requests/6":{"steps":[{"approver":"other","status":"pending"},{"approver":"HR","status":"pending"}]},
     "/leaves/requests/6/decision":{"status":"pending"},
     "/approvals/cycles":{"cycles":[],"options":{"user":[{"id":4,"name":"Reviewer"}],"department":[{"id":8,"name":"Sales"}],"section":[],"location":[],"job_role":[],"employee":[],"leave_type":[]}},
@@ -158,10 +167,11 @@ def exercise(page):
         "scopes":[{"kind":"department", "id":8}]})
     navigate("hr-employees")
     frame.locator("tbody tr", has_text="Mona").get_by_role("button", name="Employee profile").click()
-    expect(frame.locator("dl")).to_contain_text("Accountant")
-    expect(frame.locator("dl")).to_contain_text("Finance")
+    profile = frame.locator("#results")
+    for shown in ("Accountant", "Finance", "09:00 – 17:00", "Annual", "7 days left"):
+        expect(profile).to_contain_text(shown)
     for hidden in ("31", "32", "33", "Project"):
-        expect(frame.locator("dl")).not_to_contain_text(hidden)
+        expect(profile.locator("dl").first).not_to_contain_text(hidden)
     navigate("hr-attendance")
     expect(frame.get_by_text("No records found")).to_be_visible()
     responses["/attendance"]["attendance"] = [
@@ -177,6 +187,31 @@ def exercise(page):
     expect(frame.get_by_text("لم يُسجَّل انصراف")).to_have_count(1)
     page.evaluate("localStorage.setItem('gem_hr_lang','en')")
     responses["/attendance"]["attendance"] = []
+    # A request still pending in ZenHR is decided here without leaving Approvals.
+    navigate("hr-approvals")
+    zenhr = frame.locator("tbody tr", has_text="Sick")
+    zenhr.get_by_role("button", name="Reject").click()
+    expect(frame.locator("dialog")).to_contain_text("It is not sent to ZenHR")
+    frame.locator("dialog button[type=submit]").click()
+    expect(frame.locator("dialog")).to_have_count(0)
+    assert posts[-1] == ("/leaves/zenhr-requests/44/decision", {"decision":"reject"})
+    before = frame.locator("nav button").all_inner_texts()
+    click("Corrections")
+    expect(frame.locator("h1")).to_have_text("Corrections")
+    assert frame.locator("nav button").all_inner_texts() == before
+    failures["/approvals/pending"] = 404
+    click("Waiting for my approval")
+    expect(frame.locator("main")).to_contain_text("needs the HR service update")
+    del failures["/approvals/pending"]
+    # An existing draft is opened. Only a period without one offers to create it.
+    navigate("finance-payroll")
+    click("Create draft")
+    click("Confirm")
+    expect(frame.locator("main")).to_contain_text("12/2026")
+    assert posts[-1] == ("/payroll/runs", {"period_id":2})
+    click("Payroll periods")
+    click("Open draft")
+    expect(frame.locator("tbody tr")).to_contain_text("Mona Sample")
     navigate("finance-payslips")
     click("Details")
     expect(frame.locator("dialog")).to_contain_text("300.00")

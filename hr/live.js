@@ -51,7 +51,7 @@
   Object.assign(titles,{"carry":["سجل الترحيل","Carryover ledger"],"locations":["فروع أجهزة الحضور","Attendance device branches"],"expenses":["طلبات التعويض","Reimbursements"],"tasks":["الطلبات المعلقة · أول ٢٠ لكل فئة","Pending requests · first 20 per queue"],"custom":["مُنشئ التقارير المخصصة","Custom Report Builder"],"discipline":["قواعد الخصم","Deduction rules"],"misc":["الطلبات المالية","Financial requests"],"headcount":["تقرير عدد الموظفين","Employee Headcount"],"cumulative":["تقرير الحضور والانصراف التراكمي","Cumulative Attendance"],"daily":["تقرير أوراق الشغل اليومية","Daily Work Sheets"],"monthly":["تقرير أوراق الشغل الشهرية","Monthly Work Sheets"],"terminated":["تقرير إنهاء الخدمة","Employee Termination"]});
   const name = k => t(...titles[k]);
   const labels = {
-    period_id:'معرّف الفترة',gross_salary:'الإجمالي',total_income:'إجمالي الدخل',total_deductions:'إجمالي الخصومات',run_status:'حالة التشغيل',
+    period_id:'معرّف الفترة',gross_salary:'الإجمالي',total_income:'إجمالي الدخل',total_deductions:'إجمالي الخصومات',run_status:'حالة المسودة',
     verification_code:'رمز التحقق',received_utc:'وقت الاستلام UTC',mapping_id:'معرّف الربط',seconds_since_seen:'الثواني منذ الاتصال',effective_date:'تاريخ السريان',
     submitted_at:'تاريخ الطلب',decided_at:'تاريخ القرار',overtime_type:'نوع الإضافي',entry_status:'حالة الحركة',requested_minutes:'الدقائق المطلوبة',
     is_provisional:'مؤقت',hours:'ساعات',days:'أيام',multiplier:'المعامل',payroll_inclusion:'الإدراج في الرواتب',source:'المصدر',holiday_date:'تاريخ العطلة',
@@ -88,6 +88,7 @@
     total_salary:'إجمالي الراتب',recurring:'متكرر',personal_exemption:'إعفاء شخصي',family_exemption:'إعفاء عائلي',is_resident:'مقيم',
     other_exemption_amount:'إعفاء آخر',salary_payments_per_year:'عدد الرواتب في السنة',source_label_hint:'وصف المصدر',budget_egp:'الميزانية',
     allocated_egp:'الموزّع',reserved_egp:'المحجوز',total_egp:'الإجمالي بالجنيه',reserve_month:'الشهر',kind:'النوع',records:'العدد',reviewed_at:'تاريخ المراجعة',
+    imported:'مستورد من ZenHR',zenhr_status:'الحالة في ZenHR',decision:'القرار في GEM',decision_note:'ملاحظة القرار',decided_by:'صاحب القرار',run_id:'رقم المسودة',payslip_count:'عدد القسائم',
     policy_name:'السياسة',version_number:'الإصدار',monthly_hours:'ساعات الشهر',monthly_salary_days:'أيام الراتب الشهري',overtime_divisor_hours:'ساعات حساب الإضافي',
     proration_method:'طريقة التناسب',tax_method:'طريقة الضريبة',insurance_method:'طريقة التأمينات'
   };
@@ -95,7 +96,7 @@
   const english = {id:'No.',employment_no:'Employee no.',employee_id:'Employee',manager_id:'Manager',supervisor_id:'Supervisor',shift_id:'Shift',leave_type_id:'Leave type',
     name_en:'Name in English',name_ar:'Name in Arabic',search:'Search by name or employee number',starts_at:'From',ends_at:'To',starts_on:'From',ends_on:'To',
     is_provisional:'Provisional',is_default:'Default shift',is_active:'Active',crosses_midnight:'Ends next day',reported_employee_count:'Employees',user_email:'Email',old_in:'Recorded in',old_out:'Recorded out',
-    job_role_id:'Job role no.',location_id:'Work location no.',project_id:'Project no.',department_id:'Department no.',assignment_from:'In current job since'};
+    imported:'From ZenHR',zenhr_status:'Status in ZenHR',decision:'Decision in GEM',run_status:'Draft status',payslip_count:'Payslips',job_role_id:'Job role no.',location_id:'Work location no.',project_id:'Project no.',department_id:'Department no.',assignment_from:'In current job since'};
   labels.employee_id = 'الموظف';
   const sentence = s => s.replaceAll('_',' ').replace(/^./, c=>c.toUpperCase());
   const label = k => (en ? english[k] : labels[k]) || sentence(k);
@@ -159,6 +160,8 @@
     processing:['قيد التنفيذ','Processing'],pending_approval:['بانتظار الاعتماد','Pending approval'],paid:['مدفوع','Paid'],unpaid:['غير مدفوع','Unpaid'],void:['ملغي','Void'],completed:['مكتمل','Completed'],
     retired:['متوقف','Retired'],scheduled:['مجدول','Scheduled'],posted:['مُرحّل','Posted'],waived:['مُعفى','Waived'],present:['حاضر','Present'],absent:['غائب','Absent'],
     weekend:['راحة أسبوعية','Weekend'],holiday:['عطلة','Holiday'],public_holiday:['عطلة رسمية','Public holiday'],working_day:['يوم عمل','Working day'],
+    added_by_hr:['أضافتها الموارد البشرية','Added by HR'],'waiting_/_draft':['مسودة','Draft'],withdrawn:['مسحوب','Withdrawn'],
+    imported_punches:['حضور وانصراف مسجّلان','In and out recorded'],incomplete_punches:['بصمة ناقصة','One punch missing'],
     import:['ملف مستورد','Imported file'],request:['طلب','Request'],automatic:['تلقائي','Automatic'],manual:['يدوي','Manual'],zenhr_archive:['أرشيف ZenHR','ZenHR archive'],
     unverified:['لم يُراجع','Not verified'],excluded:['غير مدرج','Excluded'],included:['مدرج','Included'],include:['إدراج','Include'],exclude:['استبعاد','Exclude'],
     income:['استحقاق','Income'],deduction:['خصم','Deduction'],company_expense:['تكلفة على الشركة','Company expense'],loan:['قرض','Loan'],
@@ -167,11 +170,11 @@
     leave:['إجازة','Leave'],overtime:['عمل إضافي','Overtime'],attendance_correction:['تصحيح حضور','Attendance correction'],gross:['إجمالي','Gross'],net:['صافي','Net'],
     opening:['رصيد افتتاحي','Opening'],accrual:['استحقاق','Accrual'],carryover:['ترحيل','Carryover'],approved_leave:['إجازة معتمدة','Approved leave'],
     manual_adjustment:['تسوية يدوية','Manual adjustment'],expiry:['انتهاء الرصيد','Expired'],reversal:['إلغاء حركة','Reversal'],import_correction:['تصحيح الاستيراد','Import correction']};
-  const tones = {good:'active approved paid completed present included',bad:'terminated rejected cancelled void absent',wait:'pending pending_approval on_leave processing'};
+  const tones = {good:'active approved paid completed present included imported_punches',bad:'terminated rejected cancelled void absent',wait:'incomplete_punches pending pending_approval on_leave processing'};
   const code = v => String(v).trim().toLowerCase().replace(/[ -]+/g,'_');
   const word = v => words[code(v)] ? t(...words[code(v)]) : /^[a-z_]+$/.test(v) ? sentence(v) : v;
-  const flag = /^(is_.+|enabled|crosses_midnight|taxable|converted|recurring|entitled_overtime|.+_exemption)$/;
-  const coded = /(^|_)(status|state|direction|inclusion|recommendation|disbursement_method|source|day_type|request_type|loan_type|transaction_type|package_type|source_type)$/;
+  const flag = /^(is_.+|enabled|imported|crosses_midnight|taxable|converted|recurring|entitled_overtime|.+_exemption)$/;
+  const coded = /(^|_)(status|state|decision|direction|inclusion|recommendation|disbursement_method|source|day_type|request_type|loan_type|transaction_type|package_type|source_type)$/;
   const amountOf = (n,unit) => {
     const value=Number(n), names={days:['يوم','يومان','أيام'],hours:['ساعة','ساعتان','ساعات'],minutes:['دقيقة','دقيقتان','دقائق']}[unit];
     if (!names) return `${value} ${unit||''}`.trim();
@@ -180,16 +183,20 @@
   };
   const duration = row => row.requested_days!=null ? amountOf(row.requested_days,'days') : row.requested_hours!=null ? amountOf(row.requested_hours,'hours') :
     row.requested_minutes!=null ? amountOf(row.requested_minutes,'minutes') : row.amount!=null&&row.unit ? amountOf(row.amount,row.unit) : null;
+  // Decided here while the ZenHR export still says pending.
+  const zenhrDecision = row => `<span class="tag ${row.decision==='approved'?'good':'bad'}">${esc(word(row.decision))}<small>${t('ما زال معلقاً في ZenHR','Still pending in ZenHR')}</small></span>`;
   // One readable value for a table cell or a details line, as safe HTML.
   function show(row,k) {
     const v = row[k];
     if (['employee_id','manager_id','supervisor_id'].includes(k) && v!=null) return esc(person(v) ? entry(person(v)) : '#'+v);
     if (choices[k] && v!=null) return esc(choices[k].find(([id])=>id===v)?.[1] ?? v);
     if (v==null || v==='') return '—';
+    if (flag.test(k) && ['Yes','No'].includes(v)) return v==='Yes' ? t('نعم','Yes') : t('لا','No');
     if (typeof v==='boolean' || (flag.test(k) && [0,1].includes(v))) return v ? t('نعم','Yes') : t('لا','No');
     if (coded.test(k) && typeof v==='string') {
       const old = v.match(/^ZenHR \/ (.+)$/), value = old ? old[1] : v;
-      const text = esc(word(value))+(old?`<small>${t('سجل قديم من ZenHR','Old ZenHR record')}</small>`:'');
+      if (k==='status' && row.decision && code(value)==='pending') return zenhrDecision(row);
+      const text = esc(word(value))+(old?`<small>${t('من ZenHR','From ZenHR')}</small>`:'');
       const tone = Object.keys(tones).find(x=>tones[x].split(' ').includes(code(value)));
       return /(status|state)$/.test(k) ? `<span class="tag ${tone||''}">${text}</span>` : text;
     }
@@ -221,7 +228,7 @@
   function details(obj) {
     if(obj===null || typeof obj!=='object')return esc(obj);
     if(Array.isArray(obj))return obj.map(item=>`<div class="item">${details(item)}</div>`).join('')||'—';
-    const keys=byRank(Object.keys(obj)).filter(k=>k!=='company_id'&&k!=='read_only'&&!(k==='employee_id'&&obj.employee));
+    const keys=byRank(Object.keys(obj)).filter(k=>!['company_id','read_only','source_payload'].includes(k)&&!(k==='id'&&/^archive-/.test(obj[k]))&&!(k==='employee_id'&&obj.employee));
     return `<dl>${keys.map(k=>{
       const nested=obj[k]&&typeof obj[k]==='object';
       return `<dt>${esc(label(k))}</dt><dd${nested?' class="nested"':''}>${nested?details(obj[k]):`<bdi>${show(obj,k)}</bdi>`}</dd>`;}).join('')}</dl>`;
@@ -242,7 +249,7 @@
   };
   const submit = title => `<button class="primary" type="submit">${esc(title)}</button>`;
   const errorBox = '<div role="alert"></div>';
-  let actions = [], user, view, filters, page, busy=false;
+  let actions = [], user, view, group, filters, page, busy=false;
   const can = p => user.permissions.includes(p);
   function button(text, action, style='', icon='') {
     const id = actions.push(action)-1;
@@ -250,7 +257,7 @@
   }
   function modal(title, body, ok, callback) {
     $('dialog')?.remove();
-    root.insertAdjacentHTML('beforeend',`<dialog aria-label="${esc(title)}"><h2>${esc(title)}</h2><form>${body}${errorBox}<div class="bar">${button(t('إغلاق','Close'),()=> $('dialog').close())}${ok?submit(ok):''}</div></form></dialog>`);
+    root.insertAdjacentHTML('beforeend',`<dialog aria-label="${esc(title)}"><form><h2>${esc(title)}</h2><div class="body">${body}</div>${errorBox}<div class="bar">${button(t('إغلاق','Close'),()=> $('dialog').close())}${ok?submit(ok):''}</div></form></dialog>`);
     const dialog = $('dialog');
     dialog.onclose=()=>dialog.remove();
     dialog.oncancel=e=>{if(busy)e.preventDefault();};
@@ -320,8 +327,10 @@
   async function signOut(){try{await api.logout();}finally{login();}}
   const today = new Date();
   const iso = d => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-  function openView(key, params={}) {
+  function openView(key, params={}, section=group) {
     view=key;page=1;
+    // A page such as Corrections is in two sections. Stay in the one the user is in.
+    group=groups[section]?.includes(key)?section:['draft','runs','policies'].includes(key)?3:groups.findIndex(g=>g.includes(key));
     filters={...params};
     if(key==='attendance') {
       const begin=new Date(today);
@@ -394,14 +403,47 @@
     };
   }
   const groups=[
-    ['employees','employee','imports'],['attendance','corrections','shifts','assignments','holidays','devices','events','mappings'],
-    ['approvals','requests','balances','transactions','corrections','overtime','entries','finance','mine','cycles','leaverules'],
-    ['periods','payslips','packages','adjustments','deductions','loans','finance','mine']
+    ['employees','employee','imports'],
+    ['attendance','corrections','overtime','entries','shifts','assignments','holidays','devices','events','mappings'],
+    ['requests','balances','transactions','leaverules'],
+    ['periods','payslips','packages','adjustments','deductions','loans','finance','mine'],
+    ['approvals','requests','corrections','overtime','finance','cycles']
   ];
+  const sections=[t('شؤون الموظفين','People'),t('الحضور والورديات','Attendance & shifts'),t('الإجازات','Leave'),t('الرواتب والتمويل','Pay & finance'),t('الموافقات','Approvals')];
+  // One line under each title says what the page is for.
+  const about={
+    employees:['كل الموظفين. اضغط الملف الوظيفي لعرض بيانات الموظف.','Everyone in the company. Open Employee profile to see a person.'],
+    attendance:['أول حضور وآخر انصراف لكل يوم.','First check-in and last check-out for each day.'],
+    corrections:['طلبات الموظفين لإضافة بصمة نسوها أو تعديل وقت خاطئ. الموافقة تعدّل يوم الحضور.','Requests to add a forgotten punch or fix a wrong time. Approving one updates that attendance day.'],
+    shifts:['مواعيد العمل المتاحة في الشركة.','The working hours the company uses.'],
+    assignments:['الوردية المحددة لكل موظف وتاريخ بدايتها.','Which shift an employee works, and from which date.'],
+    holidays:['العطلات الرسمية التي لا تُحسب أيام عمل.','Public holidays that are not working days.'],
+    devices:['أجهزة البصمة المتصلة بالنظام.','Fingerprint devices connected to the system.'],
+    events:['البصمات كما وصلت من الجهاز قبل اعتمادها في الحضور.','Raw punches from the devices, before they count as attendance.'],
+    mappings:['ربط رقم الموظف على جهاز البصمة باسمه.','Links a number on the device to an employee.'],
+    requests:['طلبات الإجازة والأذونات. المعلّق منها يمكن الموافقة عليه أو رفضه.','Leave and excuse requests. Pending ones can be approved or rejected.'],
+    balances:['الأيام المستحقة والمستخدمة والمتبقية لكل نوع إجازة.','Days given, used and left for each leave type.'],
+    transactions:['كل حركة أضافت أو خصمت أياماً من الرصيد.','Every change that added or took days from a balance.'],
+    overtime:['طلبات العمل الإضافي التي تحتاج قراراً.','Overtime requests that need a decision.'],
+    entries:['ساعات العمل الإضافي المسجلة.','Overtime hours already recorded.'],
+    finance:['طلبات السلف والتعويضات والخصومات.','Loan, reimbursement and deduction requests.'],
+    mine:['طلباتك المالية وحالتها.','Your own financial requests and their status.'],
+    periods:['كل فترة لها مسودة رواتب واحدة. افتحها لمراجعة قسائم الموظفين.','Each period has one payroll draft. Open it to review the payslips.'],
+    payslips:['راتب الموظف شهراً بشهر.','An employee\'s pay, month by month.'],
+    packages:['الراتب المتفق عليه: الأساسي والبدلات. ليست قسيمة شهرية.','The agreed salary: basic pay and allowances. This is not a monthly payslip.'],
+    adjustments:['مبالغ تُضاف أو تُخصم من راتب فترة معينة.','Amounts added to or taken from pay in one period.'],
+    deductions:['خصومات مقترحة بسبب التأخير أو الغياب.','Deductions suggested for lateness or absence.'],
+    loans:['القروض والسلف والمتبقي منها.','Loans and advances, and what is left to repay.'],
+    approvals:['كل ما ينتظر قرارك في مكان واحد: الإجازات والإضافي وتصحيح الحضور.','Everything waiting for your decision in one place: leave, overtime and attendance corrections.'],
+    cycles:['من يوافق على كل نوع طلب، وبأي ترتيب.','Who approves each kind of request, and in what order.'],
+    leaverules:['أيام كل نوع إجازة وشروط طلبه.','Days and conditions for each leave type.']
+  };
+  // An approver chosen in a cycle may hold no approval grant. Others need no link to an empty inbox.
+  const offered = k => allowed(k) && (k!=='approvals'||view===k||can('leave.approve'));
   const workspace=window.hrWorkspace({t,field,get,can,user:()=>user,table,button,openView,esc,iso,root,details,modal,post,render,labels,people:()=>[...people.values()],entry});
   Object.assign(titles,workspace.titles);
   Object.assign(routes,workspace.routes);
-  const approvals=window.hrApprovals({t,field,get,user:()=>user,button,openView,esc,root,details,modal,post,labels,person,fullName,duration});
+  const approvals=window.hrApprovals({t,field,get,user:()=>user,button,openView,esc,root,details,modal,post,labels,person,fullName,duration,show});
   Object.assign(titles,approvals.titles);
   Object.assign(routes,approvals.routes);
   const reports=window.hrReports({t,field,get,can,user:()=>user,table,columns,button,openView,esc,iso,root});
@@ -410,7 +452,7 @@
     if(approvals.titles[key])return approvals.allowed(key);
     return workspace.titles[key]?workspace.allowed(key):reports.permissions[key]?reports.allowed(key):sources()[key][2].split(' ').some(can);
   };
-  const tabs = keys => keys.filter(allowed).map(k=>button(name(k),()=>openView(k),view===k?'primary':'')).join('');
+  const tabs = keys => keys.filter(offered).map(k=>button(name(k),()=>openView(k),view===k?'primary':'')).join('');
   const byEmployee = ['employee','balances','transactions','assignments','packages','payslips'];
   function filterFields() {
     const number=k=>field(k,'number',filters[k]??'');
@@ -432,11 +474,7 @@
     const cards=[];
     if(eid&&can('attendance.read'))cards.push(['attendance',`/attendance?employee_id=${eid}&from=${day}&to=${day}`,data=>{
       const row=data.attendance[0];
-      return row?`${esc(row.first_in?.slice(11,16))} – ${esc(row.last_out?.slice(11,16))}<small>${esc(row.attendance_status)}</small>`:t('لا يوجد سجل اليوم','No record today');
-    }]);
-    if(eid&&can('employees.read'))cards.push(['balances',`/leaves/balances/${eid}`,data=>{
-      const rows=data.balances.filter(b=>Number(b.leave_year)===today.getFullYear());
-      return rows.map(b=>`<small>${esc(b.name)} · ${esc(b.remaining_days)} ${t('يوم','days')}</small>`).join('')||t('لا توجد أرصدة','No balances');
+      return row?`${esc(row.first_in?.slice(11,16))} – ${esc(row.last_out?.slice(11,16))}<small>${esc(row.attendance_status&&word(row.attendance_status))}</small>`:t('لا يوجد سجل اليوم','No record today');
     }]);
     if(can('attendance.manage'))cards.push(['devices','/devices',data=>{
       const count=data.devices.reduce((n,d)=>n+Number(d.pending),0);
@@ -454,21 +492,79 @@
     }).join('');
   }
 
+  // Shift and leave cards, on the dashboard for the signed-in employee and on every profile.
+  const days=[['الاثنين','Mon'],['الثلاثاء','Tue'],['الأربعاء','Wed'],['الخميس','Thu'],['الجمعة','Fri'],['السبت','Sat'],['الأحد','Sun']];
+  const isoDay = d => d.getDay()||7;
+  function shiftCard(assignments,shifts,title){
+    const day=iso(today);
+    const current=assignments.find(a=>a.effective_from<=day&&(!a.effective_to||a.effective_to>=day));
+    const next=[...assignments].reverse().find(a=>a.effective_from>day);
+    const shift=current&&shifts.find(s=>s.id===current.shift_id);
+    const hours=s=>s.start_time?.slice(0,5)==='00:00'&&s.end_time>='23:55'?t('ساعات مرنة','Flexible hours'):
+      `<bdi dir="ltr">${esc(s.start_time?.slice(0,5))} – ${esc(s.end_time?.slice(0,5))}</bdi>${s.crosses_midnight?` <small>${t('تنتهي في اليوم التالي','ends next day')}</small>`:''}`;
+    let body=`<p class="none">${t('لا توجد وردية محددة. راجع الموارد البشرية.','No shift is assigned. Ask HR.')}</p>`;
+    if(shift){
+      body=`<div class="figure">${hours(shift)}</div><p><bdi>${esc(shift.name)}</bdi> · ${t('منذ','since')} <bdi>${esc(current.effective_from)}</bdi></p>`;
+      if(shift.days_off.length){
+        const first=new Date(today);
+        first.setDate(first.getDate()-(isoDay(first)+1)%7);
+        body+=`<ol class="week">${Array.from({length:7},(_,i)=>{
+          const d=new Date(first);
+          d.setDate(d.getDate()+i);
+          const off=shift.days_off.includes(isoDay(d));
+          return `<li class="${off?'off':''}" ${iso(d)===day?'aria-current="date"':''}><span>${t(...days[isoDay(d)-1])}</span><b>${d.getDate()}</b><small>${off?t('راحة','Off'):t('عمل','Work')}</small></li>`;
+        }).join('')}</ol>`;
+      }else body+=`<p class="none">${t('أيام الراحة غير مسجلة لهذه الوردية.','Days off are not recorded for this shift.')}</p>`;
+    }
+    if(next)body+=`<p>${t('الوردية التالية','Next shift')}: <bdi>${esc(next.shift_name)}</bdi> · ${t('من','from')} <bdi>${esc(next.effective_from)}</bdi></p>`;
+    return `<section class="panel"><h2>${title}</h2>${body}</section>`;
+  }
+  function leaveCard(balances,title){
+    const years=balances.map(b=>Number(b.leave_year)), now=today.getFullYear();
+    const year=years.includes(now)?now:Math.max(...years.filter(y=>y<now));
+    const rows=balances.filter(b=>Number(b.leave_year)===year);
+    const line=b=>{
+      const used=Number(b.used_days), left=Number(b.remaining_days), total=used+left;
+      const share=total>0?Math.min(100,Math.max(0,used/total*100)):0;
+      const amount=n=>`<bdi>${esc(amountOf(Math.round(n*100)/100,'days'))}</bdi>`;
+      return `<li><div><b><bdi>${esc(b.name)}</bdi></b><strong>${amount(left)} <small>${t('متبقي','left')}</small></strong></div>
+        <div class="meter" aria-hidden="true"><i style="inline-size:${share}%"></i></div>
+        <div><span>${t('المستخدم','Used')}: ${amount(used)}</span><span>${t('الإجمالي','Total')}: ${amount(total)}</span></div></li>`;
+    };
+    return `<section class="panel"><h2>${title}${rows.length?` · ${year}`:''}</h2>${rows.length?`<ul class="leave">${rows.map(line).join('')}</ul>`:
+      `<p class="none">${t('لا يوجد رصيد إجازات مسجل.','No leave balance is recorded.')}</p>`}</section>`;
+  }
+  async function personCards(eid,shiftTitle,leaveTitle){
+    const failed=title=>`<section class="panel"><h2>${title}</h2><p class="none">${t('تعذر التحميل','Unavailable')}</p></section>`;
+    const parts=await Promise.all([
+      can('attendance.read')&&Promise.all([get('/shifts/assignments?employee_id='+eid),get('/shifts')]).then(([a,s])=>shiftCard(a.assignments,s.shifts,shiftTitle)).catch(()=>failed(shiftTitle)),
+      can('employees.read')&&get('/leaves/balances/'+eid).then(b=>leaveCard(b.balances,leaveTitle)).catch(()=>failed(leaveTitle))
+    ]);
+    return parts.filter(Boolean).join('');
+  }
+  async function own(){
+    if(!user.employee_id)return;
+    const html=await personCards(user.employee_id,t('ورديتي','My shift'),t('إجازاتي','My leave'));
+    if(view!=='home'||!html)return;
+    $('#own').innerHTML=`<div class="pair">${html}</div>`+(can('leave.request')?`<div class="bar start">${button(t('طلب إجازة','Request leave'),()=>openView('requests'),'primary')}</div>`:'');
+  }
+
   function dashboard(){
-    const icons=['address-book','clock','calendar-check','wallet'];
-    return groups.map((group,i)=>{
-      const keys=group.filter(allowed).filter(k=>!['mine','corrections','finance'].includes(k)||i===2);
-      return keys.length?`<section class="panel"><h2>${[t('شؤون الموظفين','People'),t('إدارة الوقت','Time management'),t('الطلبات والموافقات','Requests & approvals'),t('الرواتب والتمويل','Pay & finance')][i]}</h2><div class="tiles">${keys.map(k=>button(name(k),()=>openView(k),'',icons[i])).join('')}</div></section>`:'';
+    const icons=['address-book','clock','calendar-check','wallet','list-check'];
+    // Approvals repeats pages from other sections, so only its own pages are listed.
+    return groups.map((keys,i)=>{
+      const links=keys.filter(offered).filter(k=>i!==4||['approvals','cycles'].includes(k));
+      return links.length?`<section class="panel"><h2>${sections[i]}</h2><div class="tiles">${links.map(k=>button(name(k),()=>openView(k,{},i),'',icons[i])).join('')}</div></section>`:'';
     }).join('');
   }
   async function render(message='') {
     actions=[];
-    const related=[...new Set(groups.filter(g=>g.includes(view)).flat())];
-    root.innerHTML=`<header class="bar"><div><div class="eyebrow">GEM / HR</div><h1>${name(view)}</h1></div>
+    const related=groups[group]||[];
+    root.innerHTML=`<header class="bar"><div><div class="eyebrow">GEM / HR</div><h1>${name(view)}</h1>${about[view]?`<p class="about">${esc(t(...about[view]))}</p>`:''}</div>
       <div class="bar"><b>${esc(user.username)}</b>${view==='home'?'':button(name('home'),()=>openView('home'))}
       ${button(t('تحديث','Refresh'),()=>{forget();return render();})}${api.sso?'':button(t('خروج','Sign out'),signOut)}</div></header>
       <nav>${tabs(related)}</nav><div role="status">${esc(message)}</div>${errorBox}<main></main>`;
-    if(view==='home'){$('main').innerHTML='<div class="tiles" id="overview"></div>'+dashboard()+'<nav>'+tabs(Object.keys(reports.permissions))+'</nav>';return overview();}
+    if(view==='home'){$('main').innerHTML='<div id="own"></div><div class="tiles" id="overview"></div>'+dashboard()+'<nav>'+tabs(Object.keys(reports.permissions))+'</nav>';await Promise.all([overview(),own()]);return;}
     if(!allowed(view)){
       $('main').innerHTML=`<section class="panel">${t('ليس لديك صلاحية عرض هذا القسم','Your account cannot access this section.')}<nav>${tabs(['mine','payslips'])}</nav></section>`;
       return;
@@ -480,7 +576,7 @@
     finally {$('main').textContent='';}
     root.insertAdjacentHTML('beforeend',peopleList());
     if(approvals.titles[view])return approvals.show(view);
-    if(workspace.titles[view])return workspace.show(view);
+    if(workspace.titles[view])return workspace.show(view,filters);
     if(reports.permissions[view])return reports.show(view);
     if(view==='imports')return importForms();
     if(byEmployee.includes(view)&&!filters.employee_id&&user.employee_id)filters.employee_id=user.employee_id;
@@ -502,25 +598,54 @@
     try {data=view==='employees'?searchPeople():await get(path+'?'+new URLSearchParams(query));}
     finally {$('#results').textContent='';}
     const rows=data[key];
-    if(view==='employee'){$('#results').innerHTML=profile(rows);return;}
+    if(view==='employee')return profile(rows);
     if(!Array.isArray(rows))throw new Error('Invalid HR response');
     const back=button(t('السابق','Previous'),()=>{page--;return render();});
     const next=button(t('التالي','Next'),()=>{page++;return render();});
-    $('#results').innerHTML=table(rows)+(paged?`<div class="bar">${page>1?back:''}<span>${t('صفحة','Page')} ${page}</span>${(data.more??rows.length===25)?next:''}</div>`:'');
+    $('#results').innerHTML=notes(rows)+table(rows)+(paged?`<div class="bar">${page>1?back:''}<span>${t('صفحة','Page')} ${page}</span>${(data.more??rows.length===25)?next:''}</div>`:'');
   }
   function searchPeople(){
     const found=[...people.values()].filter(p=>matches(p,filters.search));
     return {employees:found.slice((page-1)*25,page*25),more:found.length>page*25};
   }
-  function profile({first_name_en,last_name_en,first_name_ar,last_name_ar,id,...rest}){
-    const names={first_name_en,last_name_en,first_name_ar,last_name_ar};
+  // Explains a page whose rows could be misread.
+  function notes(rows){
+    const zero=(key,k)=>view===key&&rows.length&&rows.every(r=>Number(r[k]??r.basic_salary)===0&&Number(r.basic_salary)===0);
+    const text=zero('packages','total_salary')?t('ملف ZenHR يحتوي على 0.00 لراتب هذا الموظف، لذلك تظهر أي قسيمة له من ZenHR بقيمة 0.00. إذا كان له راتب، أضف حزمة بالمبلغ الصحيح.','The ZenHR file has 0.00 as this employee\'s salary, so any payslip from ZenHR is 0.00 too. If there is a salary, add a package with the right amount.'):
+      zero('payslips','net_salary')?t('القسائم موجودة لكن مبالغها 0.00، لأن راتب الموظف في ملف ZenHR هو 0.00.','The payslips exist, but their amounts are 0.00 because the salary in the ZenHR file is 0.00.'):
+      view==='attendance'&&rows.some(r=>r.attendance_status==='Incomplete punches')?t('«حضور وانصراف مسجّلان» يعني أن اليوم فيه بصمة دخول وبصمة خروج. «بصمة ناقصة» يعني أن إحداهما غير موجودة، ويمكن إضافتها بطلب تصحيح حضور.','"In and out recorded" means the day has both punches. "One punch missing" means one of them is not there. A correction request can add it.'):'';
+    return text?`<p class="note">${text}</p>`:'';
+  }
+  // Length of service in whole years and months.
+  function service(from){
+    const start=new Date(from+'T00:00');
+    let months=(today.getFullYear()-start.getFullYear())*12+today.getMonth()-start.getMonth();
+    if(today.getDate()<start.getDate())months--;
+    if(!(months>0))return '';
+    const years=Math.floor(months/12), rest=months%12;
+    const count=(n,[one,two,few,many],[single,plural])=>!n?'':en?`${n} ${n===1?single:plural}`:n===1?one:n===2?two:`${n} ${n<11?few:many}`;
+    return [count(years,['سنة','سنتان','سنوات','سنة'],['year','years']),count(rest,['شهر','شهران','أشهر','شهراً'],['month','months'])].filter(Boolean).join(t(' و',' '));
+  }
+  async function profile(row){
+    const other=nameIn(row,en?'ar':'en'), shown=fullName(row)||row.employment_no;
+    const letters=shown.split(/\s+/).slice(0,2).map(w=>w[0]).join(en?'':' ').toUpperCase();
     // Names replace internal numbers. An HR service without them still sends only the numbers.
-    for(const [number,place] of [['job_role_id','job_role'],['department_id','department'],['section_id','section'],['location_id','work_location'],['project_id','project']]){
-      if(!(place in rest))continue;
-      delete rest[number];
-      if(rest[place]==null&&['section','project'].includes(place))delete rest[place];
-    }
-    return details({name_en:nameIn(names,'en'),name_ar:nameIn(names,'ar'),...rest});
+    const place=(k,number,always)=>k in row?(row[k]!=null||always)&&[k,row]:row[number]!=null&&[number,row];
+    const list=items=>`<dl>${items.filter(Boolean).map(([k,from,html])=>`<dt>${esc(label(k))}</dt><dd>${from[k]==null||from[k]===''?`<span class="none">${t('غير مسجل','Not recorded')}</span>`:html||`<bdi>${show(from,k)}</bdi>`}</dd>`).join('')}</dl>`;
+    const boss=k=>[k,row,row[k]&&person(row[k])?button(entry(person(row[k])),()=>openView('employee',{employee_id:row[k]}),'link'):row[k.replace('_id','_name')]?`<bdi>${esc(row[k.replace('_id','_name')])}</bdi>`:''];
+    const long=row.hire_date&&row.employee_status!=='terminated'?service(row.hire_date):'';
+    const link=(key,title=name(key))=>allowed(key)?button(title,()=>openView(key,{employee_id:row.id})):'';
+    $('#results').innerHTML=`<div class="who"><div class="face" aria-hidden="true">${esc(letters)}</div><div>
+        <h2 dir="auto">${esc(shown)}</h2>${other&&other!==shown?`<p dir="auto">${esc(other)}</p>`:''}
+        <p>${[row.job_role,row.department].filter(Boolean).map(x=>`<bdi>${esc(x)}</bdi>`).join(' · ')}</p></div>
+        <div class="facts">${show(row,'employee_status')}<span>${t('رقم وظيفي','Employee no.')} <b>${esc(row.employment_no)}</b></span>${long?`<span>${t('مدة الخدمة','Service')} <b>${esc(long)}</b></span>`:''}</div></div>
+      <div class="bar start">${link('attendance')+link('balances')+link('packages')+link('payslips')}</div>
+      <div class="pair"><section class="panel"><h2>${t('الوظيفة','Job')}</h2>${list([place('job_role','job_role_id',true),place('department','department_id',true),place('section','section_id'),
+        place('work_location','location_id',true),place('project','project_id'),['hire_date',row],row.assignment_from!==row.hire_date&&['assignment_from',row]])}</section>
+      <section class="panel"><h2>${t('الإدارة والتواصل','Reporting and contact')}</h2>${list([boss('manager_id'),row.supervisor_id!=null&&boss('supervisor_id'),['user_email',row]])}</section></div>
+      <div class="pair" id="cards"></div>`;
+    const cards=await personCards(row.id,t('الوردية','Shift'),t('الإجازات','Leave'));
+    if($('#cards'))$('#cards').innerHTML=cards;
   }
   function cell(row,k){
     // Today's check-out may still come, so only earlier days are called missing.
@@ -554,7 +679,7 @@
       if(has('unit'))keys.delete('amount');
     }
     const skip=k=>['employment_no','employee_id','company_id','created_by','updated_by','approved_by','reviewed_by','read_only','first_name_en','last_name_en','first_name_ar','last_name_ar'].includes(k)||
-      (k==='id'&&!numbered.includes(view))||(k==='source'&&view==='requests')||(k==='leave_type_id'&&view==='balances')||(k==='is_provisional'&&!rows.some(r=>r[k]))||
+      (k==='id'&&!numbered.includes(view))||(k==='source'&&view==='requests')||['zenhr_status','decision','decision_note','decided_by','decided_at','run_id'].includes(k)||(k==='leave_type_id'&&view==='balances')||(k==='is_provisional'&&!rows.some(r=>r[k]))||
       (k.endsWith('_id')&&!['manager_id','supervisor_id'].includes(k)&&!(choices[k]?.length&&!has(k.replace('_id','_name'))));
     for(const k of keys)if(!skip(k)&&(has(k)||(view==='attendance'&&k==='last_out'))&&!rows.some(r=>r[k]&&typeof r[k]==='object'))add(k,row=>cell(row,k));
     return out.sort((a,b)=>rank(a.key)-rank(b.key));
@@ -614,7 +739,10 @@
       button(t('إجازة بالساعات','Request hours'),()=>requestTime(true,'requested_hours'));
     if(view==='overtime'&&own&&can('overtime.request'))return button(t('طلب إضافي','Request overtime'),()=>requestTime(false),'primary');
     if(view==='mine'&&own)return button(t('طلب مالي','Financial request'),()=>financialForm(false),'primary')+button(t('قرض أو سلفة','Loan or advance'),()=>financialForm(true));
-    if(['payslips','periods','packages'].includes(view))return `<p>${t('اعتماد وصرف الرواتب معطلان.','Payroll approval and payment are disabled.')}</p>`;
+    if(['payslips','periods','packages'].includes(view)){
+      const other={payslips:'packages',packages:'payslips'}[view];
+      return (other&&filters.employee_id?button(name(other),()=>openView(other,{employee_id:filters.employee_id})):'')+`<p>${t('اعتماد وصرف الرواتب معطلان.','Payroll approval and payment are disabled.')}</p>`;
+    }
     return '';
   }
   function reconcile(row){
@@ -637,7 +765,7 @@
   }
   function rowActions(row){
     const id=row.id;
-    const detailPaths={loans:'/financial/loans/',finance:'/financial/requests/',payslips:'/payroll/payslips/'};
+    const detailPaths={loans:'/financial/loans/',finance:'/financial/requests/',payslips:'/payroll/payslips/',draft:'/payroll/payslips/'};
     const info=button(t('تفاصيل','Details'),async()=>modal(name(view),details(detailPaths[view]?await get(detailPaths[view]+id):row)+
       (['requests','overtime','corrections'].includes(view)&&typeof id==='number'?await approvals.progress(id):'')));
     const extra=workspace.rowTools(view,row,info,filters);
@@ -649,6 +777,7 @@
     if(view==='events'&&row.employee_id&&!row.punch_id)return button(preview,()=>reconcile(row))+info;
     if(view==='mappings'&&!row.effective_to)return add(t('إنهاء الربط','Close mapping'),`/devices/${filters.device_id}/mappings/${id}/close`,details(row)+field('effective_to','date'));
     if(view==='periods')return button(name('adjustments'),()=>openView('adjustments',{period_id:id}))+info;
+    if(view==='requests'&&row.read_only&&can('leave.approve')&&row.employee_id!==user.employee_id)return approvals.zenhrActions(row)+info;
     if(row.status!=='pending')return info;
     if(row.employee_id===user.employee_id){
       if(view==='requests')return button(t('إلغاء الطلب','Cancel request'),()=>confirmAction(name(view),`/leaves/requests/${id}/cancel`,{},row),'warn')+info;
