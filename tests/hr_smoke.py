@@ -24,6 +24,14 @@ responses = {
     "/leaves/types":{"leave_types":[{"id":3,"name":"Annual"}]},
     "/leaves/requests/5/decision":{"status":"approved"},
     "/leaves/balances/2":{"balances":[]},
+    "/employees/2":{"employee":{"id":2,"employment_no":"002","first_name_en":"Own","last_name_en":"Record","can_edit":True,
+        "personal":{"mobile_number":"01001234567","phone_number":None,"personal_email":None,"address_text":"Cairo","birth_date":None,"marital_status":None}}},
+    "/employees/me":{"employee_id":2,"changed":["address_text"]},
+    "/workspace/overview":{"date":"2026-12-26","active_employees":240,"away_today":2,"attendance":[
+            {"work_date":"2026-12-19","people":126,"no_check_out":"33"},{"work_date":"2026-12-21","people":131,"no_check_out":"86"}],
+        "departments":[{"name_en":None,"name_ar":None,"total":167},{"name_en":"Traffic","name_ar":None,"total":40}],
+        "leave_days":[{"name":"Annual","days":"161.0"}],
+        "pending":{"leave":3,"leave_zenhr":75,"attendance_correction":0,"overtime":0,"financial":0}},
     "/payroll/payslips":{"payslips":[{"id":19,"net_salary":"300.00"}]},
     "/payroll/payslips/19":{"payslip":{"id":19},"calculation_lines":[{"amount":"300.00"}]},
     "/financial/requests/mine":{"requests":[]},
@@ -58,7 +66,7 @@ def handler(route):
     if not req.url.startswith(BASE + "/"):
         return route.abort()
     if path == "/":
-        return route.fulfill(content_type="text/html", body='<script src="/hr/api.js"></script><iframe src="/hr/hr-dashboard.html"></iframe>')
+        return route.fulfill(content_type="text/html", body='<script src="/hr/api.js"></script><meta name="viewport" content="width=device-width"><style>body{margin:0}iframe{width:100%;height:800px;border:0}</style><iframe src="/hr/hr-dashboard.html"></iframe>')
     if path.startswith("/hr/") and ".." not in path:
         return route.fulfill(path=ROOT / path[1:])
     if path.startswith("/zenhr/api/"):
@@ -102,6 +110,30 @@ def exercise(page):
     fill(company_code="demo", username="demo", password="synthetic")
     click("Sign in")
     expect(frame.get_by_text("1 pending punches", exact=False)).to_be_visible()
+    figures = frame.locator("#company")
+    for shown in ("240", "Mon 21 Dec", "131 employees · 86 without a check-out", "78", "Traffic", "Not recorded", "161"):
+        expect(figures).to_contain_text(shown)
+    expect(figures.locator(".cols>div")).to_have_count(3)
+    figures.locator(".cols>div").first.click()
+    expect(figures.locator(".readout")).to_contain_text("126 employees")
+    # An employee edits only personal fields, and an emptied box is cleared.
+    click("My details")
+    click("Edit my details")
+    expect(frame.locator("dialog [name=hire_date]")).to_have_count(0)
+    fill(mobile_number="call me")
+    click("Save")
+    expect(frame.locator("dialog [role=alert]")).to_contain_text("Use digits")
+    fill(mobile_number="01007654321", address_text="")
+    click("Save")
+    expect(frame.locator("dialog")).to_have_count(0)
+    assert posts[-1] == ("/employees/me", {"first_name_ar":"", "last_name_ar":"", "first_name_en":"Own", "last_name_en":"Record",
+        "mobile_number":"01007654321", "phone_number":"", "personal_email":"", "address_text":"", "birth_date":"", "marital_status":""})
+    # The page also works with an HR service that has no company figures yet.
+    failures["/workspace/overview"] = 404
+    navigate("hr-dashboard")
+    expect(frame.get_by_text("1 pending punches", exact=False)).to_be_visible()
+    expect(figures).to_be_empty()
+    del failures["/workspace/overview"]
     click("ZKTeco devices")
     expect(frame.get_by_text("<b>Test</b>")).to_be_visible()
     click("Register device")
@@ -134,6 +166,9 @@ def exercise(page):
     expect(frame.locator("dialog")).to_have_count(0)
     assert posts[-1][1] == {"employee_id":7, "work_date":"2026-04-01", "mode":"apply", "preview_sha256":"abc"}
     navigate("hr-leaves")
+    # Each phone card names its values and nothing runs off the side.
+    expect(frame.locator("tbody td[data-label]").first).to_be_visible()
+    assert frame.locator("html").evaluate("e=>e.scrollWidth<=e.clientWidth")
     # HR sees who asked, not an internal number.
     expect(frame.locator("tbody tr").first).to_contain_text("Mona Sample")
     expect(frame.locator("thead")).not_to_contain_text("No.")

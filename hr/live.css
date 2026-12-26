@@ -1,5 +1,8 @@
-.live {max-width:1500px;margin:auto;padding:clamp(14px,3vw,36px);font-family:Inter,Cairo,'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:500}
-.live .panel,.live dialog {border:1px solid var(--edge);border-radius:18px;background:var(--surface);color:var(--ink);padding:clamp(15px,2vw,26px);margin-block:16px;box-shadow:0 6px 26px #17396908}
+/* Colours, corners and buttons follow the GEM Operations pages. */
+:root {--blue:#2563eb;--navy:#1e3a5f;--ink:#1e293b;--muted:#5b6b82;--edge:#e2e8f0;--bg:#f0f4fa;--surface:#fff;--pale:#f0f4ff;--brand:linear-gradient(135deg,#1e3a5f,#2563eb);--chart:#2563eb;--chart2:#d97706}
+body.hr-dark {--blue:#93c5fd;--navy:#e2e8f0;--ink:#e2e8f0;--muted:#94a3b8;--edge:#2a3548;--bg:#0c1120;--surface:#151b2b;--pale:#1a2235;--chart:#4f86f7;--chart2:#d98a24}
+.live {max-width:1400px;margin:auto;padding:clamp(14px,2vw,28px);font-family:"Segoe UI",Roboto,-apple-system,BlinkMacSystemFont,Tahoma,Arial,sans-serif;font-size:15px;font-weight:500}
+.live .panel,.live dialog {border:1px solid var(--edge);border-radius:12px;background:var(--surface);color:var(--ink);padding:clamp(14px,1.6vw,22px);margin-block:14px;box-shadow:0 1px 4px #0f172a0a}
 .live .login {max-width:420px;margin:8vh auto}
 .live h1,.live h2 {margin:0;line-height:1.4;color:var(--navy)}
 .live h2 {font-size:18px;margin-block-end:14px}
@@ -9,7 +12,8 @@
 .live button,.live input,.live select {background:var(--surface);color:var(--ink);font:inherit;padding:9px 13px;border:1px solid var(--edge);border-radius:10px;min-height:42px;max-width:100%}
 .live button {cursor:pointer;font-weight:700}
 .live button:hover {border-color:var(--blue);background:var(--pale)}
-.live button.primary,.live button[aria-current=true]{background:#1551cb;color:white;border-color:#1551cb}
+.live button.primary,.live button[aria-current=true]{background:var(--brand);color:white;border-color:transparent;box-shadow:0 2px 8px #2563eb2e}
+.live button.primary:hover{filter:brightness(1.08)}
 .live button.warn {color:var(--red)}
 .live button:disabled {opacity:.55;cursor:wait}
 .live label {display:grid;gap:5px;font-weight:600;margin-block:10px}
@@ -32,11 +36,12 @@
 .live dl {display:grid;grid-template-columns:minmax(110px,1fr) 2fr;gap:8px;overflow-wrap:anywhere}
 .live dd {margin:0;font-weight:600;white-space:pre-wrap}
 .live [role=alert]:not(:empty){border-inline-start:4px solid #cb4b46;background:var(--pale);padding:12px;margin-block:12px}
-.live .tiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:20px 0}
-.live .tiles button {text-align:start;padding:22px;font-size:16px}
-.live .tiles i {display:block;font-size:22px;color:#4384fc;margin-bottom:14px}
+.live .tiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0}
+.live .tiles button {text-align:start;padding:12px;font-size:15px}
+.live .tiles button {display:flex;align-items:center;gap:12px}
+.live .tiles i {flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;font-size:17px;background:var(--pale);color:var(--blue)}
 .live .secret {overflow-wrap:anywhere;user-select:all;display:block;padding:16px;background:var(--pale)}
-.live .eyebrow {color:#4384fc;font-weight:800;letter-spacing:1px}
+.live .eyebrow {font-size:12px;color:var(--blue);font-weight:800;letter-spacing:1px}
 .live .empty {padding:32px;text-align:center}
 .live .tag{display:inline-block;white-space:nowrap;background:var(--pale);padding:3px 12px;border-radius:20px;font-weight:600}
 .live .tag.good{background:#e0f5ea;color:#0b6238}
@@ -65,7 +70,6 @@
 .live .scroll td:first-child {min-width:150px}
 .live .scroll .acts {min-width:122px;max-width:300px;white-space:normal}
 .live .scroll .acts button {margin-block:3px}
-@media(max-width:580px){.live .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.live #overview article,.live .tiles button{padding:12px;overflow-wrap:anywhere}.live .filters label{width:100%}.live h1{font-size:22px}}
 .live dd.nested{grid-column:1/-1;border-inline-start:2px solid var(--edge);padding-inline-start:12px}
 .live .item+.item{border-top:1px solid var(--edge)}
 .live .item dl{grid-template-columns:minmax(85px,1fr) minmax(0,1.5fr)}
@@ -80,7 +84,6 @@
 .live .scroll th:first-child {inset-inline-start:0}
 .live .scroll th:first-child,.live .scroll th.acts {z-index:2}
 .live .filters [data-person],.live .filters [name=search] {min-width:min(300px,100%)}
-@media(max-width:620px){.live .scroll td:first-child,.live .scroll td.acts{position:static}.live .scroll th:first-child,.live .scroll th.acts{inset-inline:auto}.live .scroll td{padding:10px}}
 .live dialog .pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:end}
 .live dialog h3{font-size:16px;margin:18px 0 4px;color:var(--navy)}
 .live summary{cursor:pointer;font-weight:700;padding:8px 0}
@@ -118,7 +121,7 @@
 .live .who {display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:20px;border-radius:14px;background:var(--pale);margin-top:6px}
 .live .who h2 {font-size:22px;margin:0}
 .live .who p {margin:2px 0 0}
-.live .face {flex:none;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:#1551cb;color:#fff;font-size:23px;font-weight:800}
+.live .face {flex:none;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:var(--brand);color:#fff;font-size:23px;font-weight:800}
 .live .facts {display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin-inline-start:auto}
 .live button.link {border:0;background:none;padding:0;min-height:0;color:var(--blue);text-align:start}
 .live button.link:hover {text-decoration:underline}
@@ -127,3 +130,107 @@
 .live .figures strong {display:block;font-size:20px;color:var(--navy);margin-top:4px}
 @media(max-width:580px){.live .week{gap:4px}.live .week span{font-size:10px}}
 @media(max-width:820px){.live .pair{grid-template-columns:minmax(0,1fr)}.live .facts{margin-inline-start:0}}
+#company:not(:empty) {margin-bottom:14px}
+.live button:not(.stat) i+span {margin-inline-start:8px}
+.live .tiles button i+span {margin:0}
+.live .note {margin-top:10px}
+.live .wide {margin-block:16px}
+.live .wide .bar {margin-bottom:8px}
+.live .wide h2 {margin:0}
+
+/* Company figures on the administrator dashboard. */
+.live .stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-block:14px}
+.live .stat {display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:14px;text-align:start;padding:14px 16px;border:1px solid var(--edge);border-radius:12px;background:var(--surface);font-weight:500;color:var(--ink)}
+.live .stat i {grid-row:1/4;width:46px;height:46px;display:grid;place-items:center;border-radius:12px;font-size:19px;background:var(--brand);color:#fff}
+.live .stat span,.live .stat small {font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.live .stat strong {font-size:27px;line-height:1.25;color:var(--navy)}
+.live .charts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.live .charts .panel {margin:0;min-width:0}
+.live .charts h2 {margin:0}
+.live .charts .about {margin:2px 0 14px;font-size:13px}
+.live .legend {display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.live .legend i {display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:6px;background:var(--chart)}
+.live .legend .two,.live .cols .two {background:var(--chart2)}
+.live .readout {margin:8px 0 12px;min-height:1.6em;font-variant-numeric:tabular-nums}
+.live .plot {position:relative;height:190px;margin-inline-start:34px}
+.live .tick {position:absolute;inset-inline:0;height:0;border-top:1px solid var(--edge)}
+.live .tick b {position:absolute;inset-inline-end:calc(100% + 6px);transform:translateY(-50%);font-size:12px;font-weight:500;color:var(--muted)}
+.live .cols {position:absolute;inset:0;display:flex}
+.live .cols div {flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;cursor:pointer;border-radius:4px 4px 0 0}
+.live .cols i {width:min(70%,20px);background:var(--chart);flex:none}
+.live .cols i:first-child {border-radius:4px 4px 0 0}
+.live .cols .on {background:color-mix(in srgb,var(--chart) 14%,transparent)}
+.live .dates {display:flex;margin-inline-start:34px;font-size:12px;color:var(--muted);height:1.8em}
+.live .dates span {flex:1 1 0;width:0;display:flex;justify-content:center;white-space:nowrap;padding-top:5px}
+.live .hbars {list-style:none;margin:0;padding:0;display:grid;gap:13px}
+.live .hbars li {display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+.live .hbars span {overflow-wrap:anywhere}
+.live .hbars b {font-variant-numeric:tabular-nums;color:var(--navy)}
+.live .hbars i {grid-column:1/-1;height:10px;min-width:3px;border-radius:0 4px 4px 0;background:var(--chart)}
+[dir=rtl] .live .hbars i {border-radius:4px 0 0 4px}
+.live .hbars .quiet i {background:#94a3b8}
+@media(max-width:860px){.live .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.live .charts{grid-template-columns:minmax(0,1fr)}}
+
+/* Phones. Rows become cards, forms fill the width, and controls are finger sized. */
+@media(max-width:700px){
+.live {padding:10px 10px calc(24px + env(safe-area-inset-bottom,0px))}
+.live .panel {padding:14px;margin-block:10px}
+.live .panel .panel {padding:14px 12px}
+.live h1 {font-size:21px}
+.live .head {flex-wrap:nowrap;align-items:flex-start}
+.live .head>.bar {flex:none;gap:8px}
+.live .head b,.live .head .eyebrow {display:none}
+.live .mini {width:44px;padding:0;color:var(--blue)}
+.live button.mini span {margin:0;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.live .about {font-size:14px;margin-top:2px}
+.live button,.live select,.live input:not([type=checkbox]) {min-height:44px}
+/* Smaller text makes iPhones zoom into the field. */
+.live input,.live select,.live textarea {font-size:16px}
+.live header+nav {flex-wrap:nowrap;overflow-x:auto;margin:10px -10px;padding:2px 10px 6px;gap:8px;scrollbar-width:none}
+.live header+nav::-webkit-scrollbar {display:none}
+.live header+nav button {flex:none;border-radius:22px;padding:8px 16px}
+.live .filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.live .filters label {min-width:0;grid-column:1/-1}
+.live .filters label:has([type=date]) {grid-column:auto}
+.live .filters label:has([type=date])+label:not(:has([type=date])),.live .filters .primary,.live .filters [type=submit] {grid-column:1/-1}
+.live .filters input:not([type=checkbox]),.live .filters select {width:100%;min-width:0;padding-inline:10px}
+.live #cols label {grid-column:auto;display:flex;align-items:center;font-weight:500}
+.live .panel>.bar>button,.live .shortcuts button,.live #results>.bar>button {flex:1 1 40%}
+.live .tiles {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:10px}
+.live .tiles button {padding:9px;font-size:13.5px;gap:8px;line-height:1.4}
+.live .tiles button span {min-width:0;overflow-wrap:break-word}
+.live .tiles i {width:30px;height:30px;font-size:15px}
+.live #overview article {padding:12px}
+.live #overview strong {font-size:16px;margin-top:4px}
+.live .stats {gap:8px}
+.live .stat {grid-template-columns:1fr;padding:12px;align-content:start}
+.live .stat i {grid-row:auto;width:34px;height:34px;border-radius:10px;font-size:15px;margin-bottom:6px}
+.live .stat strong {font-size:24px}
+.live .pair,.live .charts {gap:10px}
+.live .pair+.pair,.live .wide {margin-block:10px}
+.live .who {padding:14px;gap:12px}
+.live .who h2 {font-size:19px}
+.live .face {width:54px;height:54px;font-size:19px}
+.live dl {grid-template-columns:minmax(88px,1fr) 2fr}
+
+.live .scroll:not(.plain) {overflow:visible;max-height:none}
+.live .scroll:not(.plain) :is(table,tbody) {display:block;white-space:normal}
+.live .scroll:not(.plain) thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.live .scroll:not(.plain) tr {display:block;border:1px solid var(--edge);border-radius:12px;background:var(--surface);margin-bottom:10px;overflow:hidden}
+.live .scroll:not(.plain) td {display:flex;justify-content:space-between;align-items:baseline;gap:14px;max-width:none;min-width:0;padding:7px 14px;border:0;text-align:end}
+.live .scroll:not(.plain) td::before {content:attr(data-label);flex:0 1 42%;text-align:start;font-size:13px;color:var(--muted)}
+.live .scroll:not(.plain) td bdi {min-width:0;overflow-wrap:anywhere}
+.live .scroll:not(.plain) td:first-child:not(.acts) {position:static;display:block;text-align:start;background:var(--pale);padding:10px 14px;margin-bottom:5px;font-weight:700;color:var(--navy)}
+.live .scroll:not(.plain) td:first-child::before,.live .scroll:not(.plain) td.acts::before {content:none}
+.live .scroll:not(.plain) td.nil:not(:first-child) {display:none}
+.live .scroll:not(.plain) td.acts {position:static;flex-wrap:wrap;gap:8px;box-shadow:none;margin-top:5px;padding:10px 14px;border-top:1px solid var(--edge)}
+.live .scroll:not(.plain) td.acts button {flex:1 1 40%;margin:0;min-height:44px}
+.live .plain td {padding:8px}
+
+/* Windows open from the bottom edge, with the buttons always in reach. */
+.live dialog {width:100%;max-width:none;margin:auto 0 0;border-radius:16px 16px 0 0;border-width:1px 0 0}
+.live dialog form>h2 {padding:15px 16px}
+.live dialog .body {padding:8px 16px}
+.live dialog form>.bar {padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));flex-wrap:nowrap}
+.live dialog form>.bar button {flex:1}
+}

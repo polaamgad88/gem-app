@@ -18,7 +18,7 @@ window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,pos
   // Callers list the actions first. They are shown last, as in the other tables.
   const last=([first,...rest])=>[...rest,first], acts=(i,all)=>i===all.length-1?' class="acts"':'';
   const grid=(heads,rows)=>rows.length?`<div class="scroll"><table><thead><tr>${last(heads).map((h,i,all)=>`<th${acts(i,all)}>${esc(h)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(cells=>`<tr>${last(cells).map((c,i,all)=>`<td${acts(i,all)}>${i===all.length-1?c:`<bdi>${c}</bdi>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:
+    <tbody>${rows.map(cells=>`<tr>${last(cells).map((c,i,all)=>`<td${i===all.length-1?' class="acts"':` data-label="${esc(last(heads)[i])}"${c==='—'?' class="nil"':''}`}>${i===all.length-1?c:`<bdi>${c}</bdi>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:
     `<div class="empty">${t('لا توجد سجلات','No records found')}</div>`;
   const yesNo=(key,value)=>field(key,[['yes',t('نعم','Yes')],['no',t('لا','No')]],value?'yes':'no');
   const status={approved:t('تمت الموافقة','Approved'),rejected:t('مرفوض','Rejected'),pending:t('قيد الانتظار','Waiting'),skipped:t('تم التجاوز','Skipped')};

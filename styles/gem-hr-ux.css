@@ -91,3 +91,13 @@ body.dark-mode #ws-hr-nav .gem-hr-nav-search {background:#111827}
   body:is(.gem-hr-rtl,.gem-hr-ltr) .drawer-brand {position:static}
   body:is(.gem-hr-rtl,.gem-hr-ltr) .drawer-nav {overflow:visible;flex:none}
 }
+/* HR on phones: the bar keeps only what fits, so sign out is never cut off. */
+@media(max-width:768px){
+  body:is(.gem-hr-rtl,.gem-hr-ltr) .region-badge {display:none!important}
+  body:is(.gem-hr-rtl,.gem-hr-ltr) :is(.bar-hamburger,.bar-btn) {min-width:40px;min-height:40px;justify-content:center;margin:0}
+  body:is(.gem-hr-rtl,.gem-hr-ltr) .bar {height:52px;justify-content:space-between}
+  body:is(.gem-hr-rtl,.gem-hr-ltr) .stage {padding-inline:0}
+  body:is(.gem-hr-rtl,.gem-hr-ltr) .bar {margin-inline:10px}
+  body:is(.gem-hr-rtl,.gem-hr-ltr) .stage-frame {margin-top:4px}
+  #ws-hr-nav #gem-hr-nav-search-input {font-size:16px}
+}

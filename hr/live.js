@@ -56,8 +56,8 @@
     submitted_at:'تاريخ الطلب',decided_at:'تاريخ القرار',overtime_type:'نوع الإضافي',entry_status:'حالة الحركة',requested_minutes:'الدقائق المطلوبة',
     is_provisional:'مؤقت',hours:'ساعات',days:'أيام',multiplier:'المعامل',payroll_inclusion:'الإدراج في الرواتب',source:'المصدر',holiday_date:'تاريخ العطلة',
     transaction_type:'نوع الحركة',quantity_days:'عدد الأيام',payslip:'قسيمة الراتب',calculation_lines:'تفاصيل الحساب',variance_minutes:'الفارق بالدقائق',
-    id:'المعرّف',employee_id:'معرّف الموظف',employment_no:'الرقم الوظيفي',first_name_en:'الاسم بالإنجليزية',last_name_en:'اللقب بالإنجليزية',
-    first_name_ar:'الاسم',last_name_ar:'اللقب',employee_status:'حالة الموظف',manager_id:'المدير',supervisor_id:'المشرف',hire_date:'تاريخ التعيين',
+    id:'المعرّف',employee_id:'معرّف الموظف',employment_no:'الرقم الوظيفي',first_name_en:'الاسم الأول بالإنجليزية',last_name_en:'اسم العائلة بالإنجليزية',
+    first_name_ar:'الاسم الأول بالعربية',last_name_ar:'اسم العائلة بالعربية',employee_status:'حالة الموظف',manager_id:'المدير',supervisor_id:'المشرف',hire_date:'تاريخ التعيين',
     company_code:'رمز الشركة',username:'اسم المستخدم',password:'كلمة المرور',from:'من',to:'إلى',date:'التاريخ',year:'السنة',
     work_date:'يوم العمل',attendance_status:'حالة الحضور',day_type:'نوع اليوم',first_in:'الحضور',last_out:'الانصراف',worked_minutes:'دقائق العمل',
     lateness_minutes:'دقائق التأخير',overtime_minutes:'دقائق الإضافي',early_out_minutes:'دقائق الانصراف المبكر',required_minutes:'الدقائق المطلوبة',
@@ -89,6 +89,7 @@
     other_exemption_amount:'إعفاء آخر',salary_payments_per_year:'عدد الرواتب في السنة',source_label_hint:'وصف المصدر',budget_egp:'الميزانية',
     allocated_egp:'الموزّع',reserved_egp:'المحجوز',total_egp:'الإجمالي بالجنيه',reserve_month:'الشهر',kind:'النوع',records:'العدد',reviewed_at:'تاريخ المراجعة',
     imported:'مستورد من ZenHR',zenhr_status:'الحالة في ZenHR',decision:'القرار في GEM',decision_note:'ملاحظة القرار',decided_by:'صاحب القرار',run_id:'رقم المسودة',payslip_count:'عدد القسائم',
+    mobile_number:'الموبايل',phone_number:'هاتف آخر',personal_email:'البريد الشخصي',address_text:'العنوان السكني',birth_date:'تاريخ الميلاد',marital_status:'الحالة الاجتماعية',
     policy_name:'السياسة',version_number:'الإصدار',monthly_hours:'ساعات الشهر',monthly_salary_days:'أيام الراتب الشهري',overtime_divisor_hours:'ساعات حساب الإضافي',
     proration_method:'طريقة التناسب',tax_method:'طريقة الضريبة',insurance_method:'طريقة التأمينات'
   };
@@ -96,7 +97,8 @@
   const english = {id:'No.',employment_no:'Employee no.',employee_id:'Employee',manager_id:'Manager',supervisor_id:'Supervisor',shift_id:'Shift',leave_type_id:'Leave type',
     name_en:'Name in English',name_ar:'Name in Arabic',search:'Search by name or employee number',starts_at:'From',ends_at:'To',starts_on:'From',ends_on:'To',
     is_provisional:'Provisional',is_default:'Default shift',is_active:'Active',crosses_midnight:'Ends next day',reported_employee_count:'Employees',user_email:'Email',old_in:'Recorded in',old_out:'Recorded out',
-    imported:'From ZenHR',zenhr_status:'Status in ZenHR',decision:'Decision in GEM',run_status:'Draft status',payslip_count:'Payslips',job_role_id:'Job role no.',location_id:'Work location no.',project_id:'Project no.',department_id:'Department no.',assignment_from:'In current job since'};
+    imported:'From ZenHR',zenhr_status:'Status in ZenHR',decision:'Decision in GEM',run_status:'Draft status',payslip_count:'Payslips',job_role_id:'Job role no.',location_id:'Work location no.',project_id:'Project no.',department_id:'Department no.',assignment_from:'In current job since',
+    mobile_number:'Mobile',phone_number:'Other phone',address_text:'Home address',first_name_en:'First name in English',last_name_en:'Last name in English',first_name_ar:'First name in Arabic',last_name_ar:'Last name in Arabic'};
   labels.employee_id = 'الموظف';
   const sentence = s => s.replaceAll('_',' ').replace(/^./, c=>c.toUpperCase());
   const label = k => (en ? english[k] : labels[k]) || sentence(k);
@@ -155,7 +157,8 @@
     }));
   }
 
-  const words = {active:['نشط','Active'],inactive:['غير نشط','Inactive'],terminated:['انتهت خدمته','Terminated'],on_leave:['في إجازة','On leave'],unknown:['غير محدد','Unknown'],
+  const words = {single:['أعزب / عزباء','Single'],married:['متزوج / متزوجة','Married'],divorced:['مطلق / مطلقة','Divorced'],widowed:['أرمل / أرملة','Widowed'],
+    active:['نشط','Active'],inactive:['غير نشط','Inactive'],terminated:['انتهت خدمته','Terminated'],on_leave:['في إجازة','On leave'],unknown:['غير محدد','Unknown'],
     pending:['قيد الانتظار','Pending'],approved:['تمت الموافقة','Approved'],rejected:['مرفوض','Rejected'],cancelled:['ملغي','Cancelled'],draft:['مسودة','Draft'],
     processing:['قيد التنفيذ','Processing'],pending_approval:['بانتظار الاعتماد','Pending approval'],paid:['مدفوع','Paid'],unpaid:['غير مدفوع','Unpaid'],void:['ملغي','Void'],completed:['مكتمل','Completed'],
     retired:['متوقف','Retired'],scheduled:['مجدول','Scheduled'],posted:['مُرحّل','Posted'],waived:['مُعفى','Waived'],present:['حاضر','Present'],absent:['غائب','Absent'],
@@ -253,7 +256,7 @@
   const can = p => user.permissions.includes(p);
   function button(text, action, style='', icon='') {
     const id = actions.push(action)-1;
-    return `<button type="button" class="${style}" data-action="${id}">${icon?`<i class="fa-solid fa-${icon}"></i>`:''}${esc(text)}</button>`;
+    return `<button type="button" class="${style}" data-action="${id}">${icon?`<i class="fa-solid fa-${icon}" aria-hidden="true"></i><span>${esc(text)}</span>`:esc(text)}</button>`;
   }
   function modal(title, body, ok, callback) {
     $('dialog')?.remove();
@@ -546,25 +549,105 @@
     if(!user.employee_id)return;
     const html=await personCards(user.employee_id,t('ورديتي','My shift'),t('إجازاتي','My leave'));
     if(view!=='home'||!html)return;
-    $('#own').innerHTML=`<div class="pair">${html}</div>`+(can('leave.request')?`<div class="bar start">${button(t('طلب إجازة','Request leave'),()=>openView('requests'),'primary')}</div>`:'');
+    $('#own').innerHTML=`<div class="pair">${html}</div>`+(can('leave.request')?`<div class="bar start shortcuts">${button(t('طلب إجازة','Request leave'),()=>openView('requests'),'primary','plane-departure')}${can('employees.read')?button(t('بياناتي الشخصية','My details'),()=>openView('employee',{employee_id:user.employee_id}),'','id-card'):''}</div>`:'');
   }
 
+  // Company figures for administrators. The API refuses everyone else.
+  const count=n=>Number(n).toLocaleString('en',{maximumFractionDigits:1});
+  const dayName=day=>new Intl.DateTimeFormat(t('ar-EG','en-GB'),{weekday:'short',day:'numeric',month:'short',numberingSystem:'latn'}).format(new Date(day+'T12:00'));
+  const tableView=(heads,rows)=>`<details><summary>${t('عرض كجدول','Show as a table')}</summary><div class="scroll plain"><table><thead><tr>${heads.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr>${r.map(c=>`<td><bdi>${esc(c)}</bdi></td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  function barList(rows,most){
+    const known=rows.filter(r=>r.name), rest=known.slice(most), top=known.slice(0,most);
+    if(rest.length)top.push({name:t('أخرى','Other'),value:rest.reduce((n,r)=>n+r.value,0)});
+    const unknown=rows.find(r=>!r.name);
+    if(unknown)top.push({name:t('غير مسجل','Not recorded'),value:unknown.value,quiet:true});
+    const max=Math.max(...top.map(r=>r.value));
+    return `<ul class="hbars">${top.map(r=>`<li class="${r.quiet?'quiet':''}"><span><bdi>${esc(r.name)}</bdi></span><b>${count(r.value)}</b><i style="inline-size:${r.value/max*100}%"></i></li>`).join('')}</ul>`;
+  }
+  function attendanceChart(rows){
+    const by=new Map(rows.map(r=>[r.work_date,r])), days=[];
+    for(const d=new Date(rows[0].work_date+'T12:00'),end=rows.at(-1).work_date;iso(d)<=end;d.setDate(d.getDate()+1)){
+      const r=by.get(iso(d));
+      days.push({day:iso(d),people:Number(r?.people||0),none:Number(r?.no_check_out||0)});
+    }
+    const peak=Math.max(...days.map(d=>d.people)), step=[5,10,25,50,100,250,500,1000].find(n=>peak/n<=4)||5000, top=Math.ceil(peak/step)*step;
+    const ticks=Array.from({length:top/step+1},(_,i)=>i*step);
+    const every=Math.ceil(days.length/5);
+    return `<div class="legend"><span><i></i>${t('حضور وانصراف','In and out')}</span><span><i class="two"></i>${t('بدون انصراف','No check-out')}</span></div>
+      <p class="readout" id="readout"></p>
+      <div class="plot" role="img" aria-label="${t('عدد الموظفين المسجل حضورهم كل يوم. الأرقام في الجدول أسفل الرسم.','Employees recorded each day. The numbers are in the table below.')}">
+        ${ticks.map(n=>`<span class="tick" style="inset-block-end:${n/top*100}%"><b>${count(n)}</b></span>`).join('')}
+        <div class="cols">${days.map((d,i)=>`<div data-i="${i}"><i class="two" style="block-size:${d.none/top*100}%"></i><i style="block-size:${(d.people-d.none)/top*100}%"></i></div>`).join('')}</div></div>
+      <div class="dates">${days.map((d,i)=>`<span>${i%every===0?Number(d.day.slice(8))+'/'+Number(d.day.slice(5,7)):''}</span>`).join('')}</div>`+
+      tableView([t('اليوم','Day'),t('الموظفون','Employees'),t('حضور وانصراف','In and out'),t('بدون انصراف','No check-out')],[...days].reverse().map(d=>[dayName(d.day),d.people,d.people-d.none,d.none]))+
+      `<script type="application/json" id="days">${JSON.stringify(days)}</`+'script>';
+  }
+  function readDays(){
+    const box=$('.cols');
+    if(!box)return;
+    const days=JSON.parse($('#days').textContent);
+    const pick=i=>{
+      box.querySelector('.on')?.classList.remove('on');
+      box.children[i].classList.add('on');
+      const d=days[i];
+      $('#readout').innerHTML=`<b>${esc(dayName(d.day))}</b> · ${count(d.people)} ${t('موظف','employees')} · ${count(d.none)} ${t('بدون انصراف','without a check-out')}`;
+    };
+    box.onpointerover=box.onclick=e=>{const col=e.target.closest('[data-i]');if(col)pick(Number(col.dataset.i));};
+    pick(days.length-1);
+  }
+  async function company(){
+    if(!can('reports.read')||!user.roles.some(r=>['hr_admin','payroll_admin','system_admin'].includes(r)))return;
+    let data;
+    // An HR service without this update has no company figures. The rest of the page still works.
+    try {data=await get('/workspace/overview');}
+    catch(error) {if(error.status!==404&&view==='home')$('#company').innerHTML=`<p class="note">${t('تعذر تحميل أرقام الشركة.','Company figures could not be loaded.')}</p>`;return;}
+    if(view!=='home'||!$('#company'))return;
+    const last=data.attendance.at(-1), waiting=data.pending;
+    const total=Object.values(waiting).reduce((a,b)=>a+Number(b),0);
+    const tile=(key,icon,title,value,note)=>{
+      const inner=`<span>${esc(title)}</span><strong>${count(value)}</strong><small>${note}</small>`;
+      return offered(key)?`<button type="button" class="stat" data-action="${actions.push(()=>openView(key))-1}"><i class="fa-solid fa-${icon}" aria-hidden="true"></i>${inner}</button>`:
+        `<div class="stat"><i class="fa-solid fa-${icon}" aria-hidden="true"></i>${inner}</div>`;
+    };
+    const kinds=[['leave',t('إجازات','Leave')],['leave_zenhr',t('إجازات معلقة في ZenHR','Leave pending in ZenHR')],['attendance_correction',t('تصحيح حضور','Attendance corrections')],['overtime',t('عمل إضافي','Overtime')],['financial',t('طلبات مالية','Financial')]]
+      .map(([k,name])=>({name,value:Number(waiting[k])})).filter(r=>r.value).sort((a,b)=>b.value-a.value);
+    const leave=data.leave_days.map(r=>({name:r.name,value:Number(r.days)}));
+    const departments=data.departments.map(r=>({name:(en?r.name_en:r.name_ar)||r.name_en,value:Number(r.total)}));
+    const panel=(title,sub,body)=>`<section class="panel"><h2>${title}</h2><p class="about">${sub}</p>${body}</section>`;
+    const nothing=`<p class="none">${t('لا توجد بيانات بعد.','No data yet.')}</p>`;
+    $('#company').innerHTML=`<div class="stats">${
+      tile('employees','users',t('الموظفون الحاليون','Current employees'),data.active_employees,t('على رأس العمل','Employed now'))+
+      tile('attendance','fingerprint',last&&last.work_date===data.date?t('حضروا اليوم','Clocked in today'):t('حضور آخر يوم مسجل','Clocked in, last recorded day'),last?.people||0,last?esc(dayName(last.work_date)):t('لا يوجد سجل','No record'))+
+      tile('requests','plane-departure',t('في إجازة اليوم','On leave today'),data.away_today,t('إجازات معتمدة','Approved leave'))+
+      tile('approvals','hourglass-half',t('طلبات معلقة','Pending requests'),total,t('كل الأنواع','All types'))}</div>
+      <div class="charts">${panel(t('الحضور اليومي','Daily attendance'),t('٣٠ يوماً حتى آخر يوم مسجل. المس أي يوم لعرض أرقامه.','30 days up to the last recorded day. Touch a day to see its numbers.'),last?attendanceChart(data.attendance):nothing)}
+      ${panel(t('الطلبات المعلقة','Pending requests'),t('ما ينتظر قراراً الآن','Waiting for a decision now'),kinds.length?barList(kinds,5):nothing)}
+      ${panel(t('الموظفون حسب القسم','Employees by department'),t('الموظفون الحاليون','Current employees'),departments.length?barList(departments,7):nothing)}
+      ${panel(t('أيام الإجازة والغياب','Leave and absence days'),t('أيام معتمدة حسب النوع في آخر ٩٠ يوماً','Approved days by type, last 90 days'),leave.length?barList(leave,6):nothing)}</div>`;
+    readDays();
+  }
+
+  const icons={employees:'users',employee:'id-card',imports:'file-import',attendance:'fingerprint',corrections:'pen-to-square',overtime:'business-time',entries:'clock-rotate-left',shifts:'clock',
+    assignments:'calendar-days',holidays:'umbrella-beach',devices:'network-wired',events:'inbox',mappings:'link',requests:'plane-departure',balances:'scale-balanced',transactions:'list-ul',leaverules:'book',
+    periods:'calendar',payslips:'file-invoice-dollar',packages:'sack-dollar',adjustments:'sliders',deductions:'circle-minus',loans:'hand-holding-dollar',finance:'money-bill-transfer',mine:'receipt',approvals:'list-check',cycles:'diagram-project'};
   function dashboard(){
-    const icons=['address-book','clock','calendar-check','wallet','list-check'];
     // Approvals repeats pages from other sections, so only its own pages are listed.
     return groups.map((keys,i)=>{
       const links=keys.filter(offered).filter(k=>i!==4||['approvals','cycles'].includes(k));
-      return links.length?`<section class="panel"><h2>${sections[i]}</h2><div class="tiles">${links.map(k=>button(name(k),()=>openView(k,{},i),'',icons[i])).join('')}</div></section>`:'';
+      return links.length?`<section class="panel"><h2>${sections[i]}</h2><div class="tiles">${links.map(k=>button(name(k),()=>openView(k,{},i),'',icons[k])).join('')}</div></section>`:'';
     }).join('');
   }
   async function render(message='') {
     actions=[];
     const related=groups[group]||[];
-    root.innerHTML=`<header class="bar"><div><div class="eyebrow">GEM / HR</div><h1>${name(view)}</h1>${about[view]?`<p class="about">${esc(t(...about[view]))}</p>`:''}</div>
-      <div class="bar"><b>${esc(user.username)}</b>${view==='home'?'':button(name('home'),()=>openView('home'))}
-      ${button(t('تحديث','Refresh'),()=>{forget();return render();})}${api.sso?'':button(t('خروج','Sign out'),signOut)}</div></header>
+    root.innerHTML=`<header class="bar head"><div><div class="eyebrow">GEM / HR</div><h1>${name(view)}</h1>${about[view]?`<p class="about">${esc(t(...about[view]))}</p>`:''}</div>
+      <div class="bar"><b>${esc(user.username)}</b>${view==='home'?'':button(name('home'),()=>openView('home'),'mini','house')}
+      ${button(t('تحديث','Refresh'),()=>{forget();return render();},'mini','rotate-right')}${api.sso?'':button(t('خروج','Sign out'),signOut)}</div></header>
       <nav>${tabs(related)}</nav><div role="status">${esc(message)}</div>${errorBox}<main></main>`;
-    if(view==='home'){$('main').innerHTML='<div id="own"></div><div class="tiles" id="overview"></div>'+dashboard()+'<nav>'+tabs(Object.keys(reports.permissions))+'</nav>';await Promise.all([overview(),own()]);return;}
+    // On a phone the section links are one scrolling row.
+    $('nav .primary')?.scrollIntoView({block:'nearest',inline:'center'});
+    if(view==='home'){$('main').innerHTML='<div id="company"></div><div id="own"></div><div class="tiles" id="overview"></div>'+dashboard()+'<nav>'+tabs(Object.keys(reports.permissions))+'</nav>';await Promise.all([company(),overview(),own()]);return;}
     if(!allowed(view)){
       $('main').innerHTML=`<section class="panel">${t('ليس لديك صلاحية عرض هذا القسم','Your account cannot access this section.')}<nav>${tabs(['mine','payslips'])}</nav></section>`;
       return;
@@ -626,6 +709,20 @@
     const count=(n,[one,two,few,many],[single,plural])=>!n?'':en?`${n} ${n===1?single:plural}`:n===1?one:n===2?two:`${n} ${n<11?few:many}`;
     return [count(years,['سنة','سنتان','سنوات','سنة'],['year','years']),count(rest,['شهر','شهران','أشهر','شهراً'],['month','months'])].filter(Boolean).join(t(' و',' '));
   }
+  function editOwn(row){
+    const names=['first_name_ar','last_name_ar','first_name_en','last_name_en'], own=row.personal;
+    const types={mobile_number:'tel',phone_number:'tel',personal_email:'email',address_text:'text',birth_date:'date',
+      marital_status:[['','—'],...['single','married','divorced','widowed'].map(k=>[k,word(k)])]};
+    modal(t('تعديل بياناتي','Edit my details'),`<div class="pairs">${names.map(k=>field(k,'text',row[k]??'',k.endsWith('_ar'))).join('')+
+      Object.keys(types).map(k=>field(k,types[k],own[k]??'',true)).join('')}</div><p class="note">${t('التعديل يظهر هنا فوراً ولا يصل إلى ZenHR. لتعديل الوظيفة أو المدير أو تاريخ التعيين راجع الموارد البشرية.',
+      'Changes show here at once and are not sent to ZenHR. For your job, manager or hire date, ask HR.')}</p>`,t('حفظ','Save'),
+      // An emptied box clears the value, so send every field.
+      data=>{
+        if(['mobile_number','phone_number'].some(k=>data[k]&&!/^\+?\d[\d ()-]{5,24}$/.test(data[k].trim())))
+          throw new Error(t('اكتب رقم الهاتف بأرقام إنجليزية، مثل 01001234567','Use digits for the phone number, for example 01001234567'));
+        return post('/employees/me',Object.fromEntries([...names,...Object.keys(types)].map(k=>[k,data[k]??''])));
+      });
+  }
   async function profile(row){
     const other=nameIn(row,en?'ar':'en'), shown=fullName(row)||row.employment_no;
     const letters=shown.split(/\s+/).slice(0,2).map(w=>w[0]).join(en?'':' ').toUpperCase();
@@ -635,6 +732,10 @@
     const boss=k=>[k,row,row[k]&&person(row[k])?button(entry(person(row[k])),()=>openView('employee',{employee_id:row[k]}),'link'):row[k.replace('_id','_name')]?`<bdi>${esc(row[k.replace('_id','_name')])}</bdi>`:''];
     const long=row.hire_date&&row.employee_status!=='terminated'?service(row.hire_date):'';
     const link=(key,title=name(key))=>allowed(key)?button(title,()=>openView(key,{employee_id:row.id})):'';
+    const own=row.personal, status=own?.marital_status;
+    const personal=own?`<section class="panel wide"><div class="bar"><h2>${t('البيانات الشخصية','Personal details')}</h2>${row.can_edit?button(t('تعديل بياناتي','Edit my details'),()=>editOwn(row),'primary','pen'):''}</div>
+      ${list([['mobile_number',own],['phone_number',own],['personal_email',own],['address_text',own],['birth_date',own],['marital_status',own,status&&esc(word(status))]])}
+      <p class="none">${t('تظهر لصاحب الملف وللموارد البشرية فقط.','Only this employee and HR can see these.')}</p></section>`:'';
     $('#results').innerHTML=`<div class="who"><div class="face" aria-hidden="true">${esc(letters)}</div><div>
         <h2 dir="auto">${esc(shown)}</h2>${other&&other!==shown?`<p dir="auto">${esc(other)}</p>`:''}
         <p>${[row.job_role,row.department].filter(Boolean).map(x=>`<bdi>${esc(x)}</bdi>`).join(' · ')}</p></div>
@@ -643,7 +744,7 @@
       <div class="pair"><section class="panel"><h2>${t('الوظيفة','Job')}</h2>${list([place('job_role','job_role_id',true),place('department','department_id',true),place('section','section_id'),
         place('work_location','location_id',true),place('project','project_id'),['hire_date',row],row.assignment_from!==row.hire_date&&['assignment_from',row]])}</section>
       <section class="panel"><h2>${t('الإدارة والتواصل','Reporting and contact')}</h2>${list([boss('manager_id'),row.supervisor_id!=null&&boss('supervisor_id'),['user_email',row]])}</section></div>
-      <div class="pair" id="cards"></div>`;
+      ${personal}<div class="pair" id="cards"></div>`;
     const cards=await personCards(row.id,t('الوردية','Shift'),t('الإجازات','Leave'));
     if($('#cards'))$('#cards').innerHTML=cards;
   }
@@ -652,11 +753,13 @@
     const missing=view==='attendance'&&k==='last_out'&&!row.last_out&&row.first_in&&row.work_date<iso(today);
     return missing?t('لم يُسجَّل انصراف','No check-out recorded'):show(row,k);
   }
+  // On a phone each row becomes a card, so every value carries its column name.
+  const labelled=(title,html)=>`<td data-label="${esc(title)}"${html==='—'?' class="nil"':''}><bdi>${html}</bdi></td>`;
   function table(rows,only){
     if(!rows.length)return `<div class="empty">${t('لا توجد سجلات','No records found')}</div>`;
     const shown=columns(rows).filter(c=>!only||only.includes(c.key));
     return `<div class="scroll"><table><thead><tr>${shown.map(c=>`<th>${esc(c.title)}</th>`).join('')}<th class="acts">${t('إجراءات','Actions')}</th></tr></thead>
-      <tbody>${rows.map(row=>`<tr>${shown.map(c=>`<td><bdi>${c.html(row)}</bdi></td>`).join('')}<td class="acts">${rowActions(row)}</td></tr>`).join('')}</tbody></table></div>`;
+      <tbody>${rows.map(row=>`<tr>${shown.map(c=>labelled(c.title,c.html(row))).join('')}<td class="acts">${rowActions(row)}</td></tr>`).join('')}</tbody></table></div>`;
   }
   // These numbers are typed into other HR forms, so they stay visible.
   const numbered=['periods','runs','policies','categories','devices'];
@@ -665,7 +768,9 @@
     const named=keys.has('first_name_en')||keys.has('first_name_ar');
     const owner=row=>named?row:person(row.employee_id)||numbers.get(String(row.employment_no));
     const out=[], add=(key,html,title=label(key))=>out.push({key,title,html});
-    if((named||has('employee_id')||has('employment_no'))&&!byEmployee.includes(view)){
+    // Someone who sees only their own records needs no name on each one.
+    const onlyMine=people.size===1&&!named&&rows.every(r=>r.employee_id===user.employee_id);
+    if((named||has('employee_id')||has('employment_no'))&&!byEmployee.includes(view)&&!onlyMine){
       const known=rows.some(owner), number=row=>row.employment_no??owner(row)?.employment_no;
       if(known||!has('employment_no'))add('employee_id',row=>{
         const p=owner(row);
