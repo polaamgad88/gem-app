@@ -36,6 +36,12 @@ responses = {
     "/payroll/payslips/19":{"payslip":{"id":19},"calculation_lines":[{"amount":"300.00"}]},
     "/financial/requests/mine":{"requests":[]},
     "/financial/requests":{"request_id":1},
+    "/financial/requestable-types":{"types":[
+        {"request_type":"personal_loan","direction":"loan","notes_required":0,"minimum_service_days":90,"frequency_days":0,"max_installments":12,"maximum_amount":None},
+        {"request_type":"salary_advance","direction":"loan","notes_required":0,"minimum_service_days":90,"frequency_days":365,"max_installments":1,"maximum_amount":None}]},
+    "/financial/requests/9":{"request":{"id":9,"request_type":"personal_loan","amount":"6000.00","currency":"EGP","status":"pending"},"loan":None,"installments":[],
+        "approvals":[{"step_number":1,"approver":"Payroll","status":"pending"}]},
+    "/financial/requests/9/decision":{"status":"approved"},
     "/overtime/types":{"overtime_types":[{"id":9,"name":"Test type"}]},
     "/shifts":{"shifts":[{"id":1,"name":"Morning","start_time":"09:00:00","end_time":"17:00:00","days_off":[5]}]},
     "/shifts/assignments":{"assignments":[{"id":1,"shift_id":1,"shift_name":"Morning","effective_from":"2026-01-01","effective_to":None}]},
@@ -48,7 +54,8 @@ responses = {
     "/payroll/runs/3":{"run":{"pay_year":2026,"pay_month":12},"payslips":[]},
     "/overtime/requests":{"requests":[]},
     "/attendance":{"attendance":[]},
-    "/approvals/pending":{"approvals":[{"id":6,"request_type":"leave","employee":"Test person","requested_days":"1.00","steps":2,"step_number":1,"waiting_for":"other","note_required":True}],
+    "/approvals/pending":{"approvals":[{"id":6,"request_type":"leave","employee":"Test person","requested_days":"1.00","steps":2,"step_number":1,"waiting_for":"other","note_required":True},
+            {"id":9,"request_type":"personal_loan","employee":"Loan person","amount":"6000.00","currency":"EGP","installment_count":12,"steps":1,"step_number":1,"waiting_for":"Payroll","note_required":False}],
         "zenhr":[{"id":"archive-44","employee_id":7,"employment_no":"007","leave_type":"Sick","starts_at":"2026-12-21","ends_at":"2026-12-21","amount":1,"unit":"days","status":"ZenHR / Pending","zenhr_status":"Pending","read_only":True}]},
     "/approvals/requests/6":{"steps":[{"approver":"other","status":"pending"},{"approver":"HR","status":"pending"}]},
     "/leaves/requests/6/decision":{"status":"pending"},
@@ -182,7 +189,7 @@ def exercise(page):
     expect(frame.locator("dialog")).to_have_count(0)
     assert posts[-1] == ("/leaves/requests/5/decision", {"decision":"approve"})
     navigate("hr-approvals")
-    click("Approve")
+    frame.locator("tr", has_text="Test person").get_by_role("button", name="Approve").click()
     expect(frame.locator(".steps li")).to_have_count(2)
     fill(note="Approver is away")
     frame.locator("dialog button[type=submit]").click()
@@ -253,7 +260,26 @@ def exercise(page):
     click("Close")
     navigate("finance-financial")
     click("My financial requests")
-    click("Loan or advance")
+    click("Request an advance")
+    expect(frame.locator("dialog")).to_contain_text("Once every 365 days")
+    expect(frame.locator("dialog [name=installment_count]")).to_have_count(0)
+    fill(amount="50.00", first_installment_date="2026-04-01")
+    click("Submit request")
+    expect(frame.locator("dialog")).to_have_count(0)
+    assert posts[-1] == ("/financial/requests", {"installment_count":1, "amount":"50.00", "first_installment_date":"2026-04-01", "request_type":"salary_advance"})
+    click("Claim an expense")
+    expect(frame.locator("[role=alert]").first).to_contain_text("does not offer")
+    navigate("hr-approvals")
+    loan = frame.locator("tr", has_text="Loan person")
+    expect(loan).to_contain_text("6,000.00 EGP · 12 installments")
+    loan.get_by_role("button", name="Approve").click()
+    expect(frame.locator("dialog")).to_contain_text("Approval steps")
+    frame.locator("dialog").get_by_role("button", name="Approve").click()
+    expect(frame.locator("dialog")).to_have_count(0)
+    assert posts[-1] == ("/financial/requests/9/decision", {"decision":"approved"})
+    navigate("finance-financial")
+    click("My financial requests")
+    click("Request a loan")
     fill(amount="100.00", installment_count="2", first_installment_date="2026-04-01", notes="test")
     click("Submit request")
     expect(frame.locator("dialog")).to_have_count(0)

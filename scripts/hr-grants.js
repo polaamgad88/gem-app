@@ -15,7 +15,7 @@
     'overtime.request':'finance-overtime',
     'overtime.approve':'finance-overtime workflow-tasks',
     'employees.write':'hr-employees time-imports finance-flights finance-trips workflow-documents workflow-official workflow-templates workflow-categories workflow-feedback report-competencies report-flight-movements',
-    'payroll.read_own':'finance-payslips finance-expenses report-misc-requests',
+    'payroll.read_own':'finance-payslips finance-advances finance-expenses report-misc-requests',
     'payroll.read_all':'finance-financial finance-advances finance-payslips finance-expenses report-advances report-misc-requests report-payroll report-salary-packages workflow-tasks',
     'payroll.manage':'finance-payroll time-suggestions time-imports finance-parttime finance-reserves finance-allocations finance-cost-reports finance-project-timeline finance-timeline-comparison finance-project-summary report-disciplinary report-financial-movements report-salary-settlement report-reserved-cost report-bank-export report-bank-nonpayroll report-competitive-ratio report-social-insurance-2',
     'reports.read':'hr-employees report-custom report-employee-info report-headcount report-attendance-cumulative report-employee-attendance report-daily-worksheets report-monthly-worksheets report-termination'

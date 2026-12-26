@@ -8,6 +8,11 @@ window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,pos
   const allowed=view=>view==='approvals'||hr();
   const paths={leave:'/leaves/requests/',overtime:'/overtime/requests/',attendance_correction:'/attendance/corrections/'};
   const types={leave:t('إجازة','Leave'),overtime:t('عمل إضافي','Overtime'),attendance_correction:t('تصحيح حضور','Attendance correction')};
+  // Money requests follow their own steps, so they are not cycle types.
+  const money={personal_loan:t('قرض','Personal loan'),salary_advance:t('سلفة','Salary advance'),reimbursement:t('مصاريف','Expense'),
+    work_deduction:t('خصم عمل','Work deduction'),other_deduction:t('خصم آخر','Other deduction')};
+  const who={HR:t('الموارد البشرية','HR'),Payroll:t('مسؤول الرواتب','Payroll')};
+  const total=r=>r.amount==null?duration(r):`${Number(r.amount).toLocaleString('en',{minimumFractionDigits:2})} ${r.currency}`+(r.installment_count?` · ${r.installment_count} ${t('قسط',r.installment_count===1?'installment':'installments')}`:'');
   Object.assign(labels,{note:'ملاحظة',priority:'الأولوية',is_active:'مفعّلة',accrual_method:'طريقة الاستحقاق',carryover_days:'أيام الترحيل',
     overdraw_days:'أيام مسموح تجاوزها',minimum_service_months:'أقل مدة خدمة بالشهور',notice_days:'أيام الإشعار المسبق',
     max_days_per_request:'أقصى أيام للطلب',max_hours_per_request:'أقصى ساعات للطلب',max_minutes_per_day:'أقصى دقائق في اليوم',
@@ -27,17 +32,30 @@ window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,pos
     let steps;
     try {({steps}=await get('/approvals/requests/'+id));}
     catch(error) {if(error.status===404)return '';throw error;}
+    return list(steps);
+  }
+  function list(steps){
     if(!steps.length)return '';
     return `<h3>${t('خطوات الموافقة','Approval steps')}</h3><ol class="steps">${steps.map(s=>
-      `<li><b>${esc(s.approver==='HR'?t('الموارد البشرية','HR'):s.approver)}</b> · ${esc(status[s.status])}${s.decided_by&&s.decided_by!==s.approver?` · ${t('بواسطة','by')} ${esc(s.decided_by)}`:''}
+      `<li><b>${esc(who[s.approver]||s.approver)}</b> · ${esc(status[s.status])}${s.decided_by&&s.decided_by!==s.approver?` · ${t('بواسطة','by')} ${esc(s.decided_by)}`:''}
       ${s.comments?`<small dir="auto">${esc(s.comments)}</small>`:''}</li>`).join('')}</ol>`;
+  }
+  // A money request with its steps and, once approved, its installments.
+  async function moneyDetails(id){
+    const {request,approvals,installments}=await get('/financial/requests/'+id);
+    const {id:_,employment_no,first_name_en,last_name_en,payroll_period_id,created_at,...shown}=request;
+    for(const k of Object.keys(shown))if(shown[k]==null)delete shown[k];
+    return details(shown)+list(approvals)+(installments.length?`<h3>${t('الأقساط','Installments')}</h3>`+
+      grid([t('الحالة','Status'),t('القسط','No.'),t('التاريخ','Due'),t('القيمة','Amount')],installments.map(i=>[cell(i,'status'),i.installment_number,cell(i,'due_date'),cell(i,'amount')])):'');
   }
   async function decide(row,op,title){
     const {note_required,waiting_for,steps,step_number,...summary}=row;
-    summary.request_type=types[row.request_type];
-    const why=note_required?`<p>${t('هذا الطلب بانتظار','This request is waiting for')} <b dir="auto">${esc(waiting_for)}</b>. ${t('اكتب سبب اتخاذك القرار بدلاً منه.','Say why you are deciding for them.')}</p>`:'';
-    modal(title,details(summary)+await progress(row.id)+why+(steps?field('note','text','',!note_required):''),title,
-      data=>post(paths[row.request_type]+row.id+'/decision',{...data,decision:op}));
+    const cash=money[row.request_type];
+    if(!cash)summary.request_type=types[row.request_type];
+    const why=note_required?`<p>${t('هذا الطلب بانتظار','This request is waiting for')} <b dir="auto">${esc(who[waiting_for]||waiting_for)}</b>. ${t('اكتب سبب اتخاذك القرار بدلاً منه.','Say why you are deciding for them.')}</p>`:'';
+    modal(title,(cash?await moneyDetails(row.id):details(summary)+await progress(row.id))+why+(steps?field('note','text','',!note_required):''),title,
+      data=>cash?post(`/financial/requests/${row.id}/decision`,{comments:data.note,decision:op==='approve'?'approved':'rejected'}):
+        post(paths[row.request_type]+row.id+'/decision',{...data,decision:op}));
   }
   // ZenHR stays official: a decision here is a record for HR and changes no balance.
   function decideZenhr(row,op){
@@ -59,15 +77,15 @@ window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,pos
     const {approvals,zenhr=[]}=await get('/approvals/pending');
     const mine=approvals.filter(r=>!r.note_required), others=approvals.filter(r=>r.note_required);
     const when=(r,k)=>esc(r[k]?r[k].slice(0,r.requested_days!=null?10:16).replace('T',' '):null);
-    const who=r=>person(r.employee_id)&&fullName(person(r.employee_id))||r.employee;
-    const list=rows=>grid([t('إجراءات','Actions'),t('الموظف','Employee'),t('الرقم الوظيفي','Employee no.'),t('الطلب','Request'),t('من','From'),t('إلى','To'),t('المدة','Amount'),t('السبب','Reason'),t('الخطوة','Step')],
+    const owner=r=>person(r.employee_id)&&fullName(person(r.employee_id))||r.employee;
+    const queue=rows=>grid([t('إجراءات','Actions'),t('الموظف','Employee'),t('الرقم الوظيفي','Employee no.'),t('الطلب','Request'),t('من','From'),t('إلى','To'),t('المدة','Amount'),t('السبب','Reason'),t('الخطوة','Step')],
       rows.map(r=>[button(t('موافقة','Approve'),()=>decide(r,'approve',t('موافقة','Approve')),'primary')+button(t('رفض','Reject'),()=>decide(r,'reject',t('رفض','Reject')),'warn'),
-        `<b>${esc(who(r))}</b>`,esc(r.employment_no),esc(types[r.request_type])+(r.detail?' · '+esc(r.detail):''),when(r,'starts_at'),when(r,'ends_at'),esc(duration(r)),esc(r.reason),
-        r.steps?`${r.step_number}/${r.steps} · ${esc(r.waiting_for==='HR'?t('الموارد البشرية','HR'):r.waiting_for)}`:t('قرار واحد','One decision')]));
+        `<b>${esc(owner(r))}</b>`,esc(r.employment_no),esc(money[r.request_type]||types[r.request_type])+(r.detail?' · '+esc(r.detail):''),when(r,'starts_at'),when(r,'ends_at'),esc(total(r)),esc(r.reason),
+        r.steps?`${r.step_number}/${r.steps} · ${esc(who[r.waiting_for]||r.waiting_for)}`:t('قرار واحد','One decision')]));
     const count=n=>` <span class="tag">${n}</span>`;
-    panel(`<h2>${t('بانتظار قراري','Waiting for me')}${count(mine.length)}</h2>`+(mine.length?list(mine):`<p class="none">${t('لا يوجد طلب جديد ينتظر قرارك.','No new request is waiting for you.')}</p>`));
+    panel(`<h2>${t('بانتظار قراري','Waiting for me')}${count(mine.length)}</h2>`+(mine.length?queue(mine):`<p class="none">${t('لا يوجد طلب جديد ينتظر قرارك.','No new request is waiting for you.')}</p>`));
     if(others.length)root.querySelector('main').insertAdjacentHTML('beforeend',
-      `<section class="panel"><h2>${t('بانتظار آخرين','Waiting for others')}${count(others.length)}</h2>${list(others)}</section>`);
+      `<section class="panel"><h2>${t('بانتظار آخرين','Waiting for others')}${count(others.length)}</h2>${queue(others)}</section>`);
     if(zenhr.length)root.querySelector('main').insertAdjacentHTML('beforeend',
       `<section class="panel"><h2>${t('إجازات معلقة في ZenHR','Leave still pending in ZenHR')}${count(zenhr.length)}</h2>
       <p class="note">${t('القرار يُحفظ هنا فقط. سجّله في ZenHR أيضاً.','A decision is saved here only. Enter it in ZenHR too.')}</p>${
@@ -174,5 +192,5 @@ window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,pos
         (view==='approvals'?`<div class="bar start">${button(t('طلبات الإجازة','Leave requests'),()=>openView('requests'))}</div>`:''));
     }
   }
-  return {titles,routes,allowed,show,progress,zenhrActions};
+  return {titles,routes,allowed,show,progress,money:moneyDetails,zenhrActions};
 };

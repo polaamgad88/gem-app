@@ -168,7 +168,7 @@
     import:['ملف مستورد','Imported file'],request:['طلب','Request'],automatic:['تلقائي','Automatic'],manual:['يدوي','Manual'],zenhr_archive:['أرشيف ZenHR','ZenHR archive'],
     unverified:['لم يُراجع','Not verified'],excluded:['غير مدرج','Excluded'],included:['مدرج','Included'],include:['إدراج','Include'],exclude:['استبعاد','Exclude'],
     income:['استحقاق','Income'],deduction:['خصم','Deduction'],company_expense:['تكلفة على الشركة','Company expense'],loan:['قرض','Loan'],
-    personal_loan:['قرض','Personal loan'],salary_advance:['سلفة','Salary advance'],reimbursement:['تعويض','Reimbursement'],work_deduction:['خصم عمل','Work deduction'],
+    personal_loan:['قرض','Personal loan'],salary_advance:['سلفة','Salary advance'],reimbursement:['مصاريف','Expense'],work_deduction:['خصم عمل','Work deduction'],
     other_deduction:['خصم آخر','Other deduction'],outside_payroll:['خارج الراتب','Outside payroll'],inside_payroll:['مع الراتب','With payroll'],
     leave:['إجازة','Leave'],overtime:['عمل إضافي','Overtime'],attendance_correction:['تصحيح حضور','Attendance correction'],gross:['إجمالي','Gross'],net:['صافي','Net'],
     opening:['رصيد افتتاحي','Opening'],accrual:['استحقاق','Accrual'],carryover:['ترحيل','Carryover'],approved_leave:['إجازة معتمدة','Approved leave'],
@@ -325,7 +325,9 @@
     if (!api.signedIn()) return login();
     root.innerHTML=`<section class="panel">GEM HR ${errorBox}${button(t('إعادة المحاولة','Retry'),start)} ${api.sso?'':button(t('خروج','Sign out'),signOut)}</section>`;
     user=await get('/auth/me');
-    await openView(routes[location.pathname.split('/').pop().split('.')[0]] || 'home');
+    const first=routes[location.pathname.split('/').pop().split('.')[0]] || 'home';
+    // Staff open their own requests from the company money pages.
+    await openView(['loans','expenses'].includes(first)&&user.employee_id&&!can('payroll.read_all')?'mine':first);
   }
   async function signOut(){try{await api.logout();}finally{login();}}
   const today = new Date();
@@ -430,14 +432,14 @@
     overtime:['طلبات العمل الإضافي التي تحتاج قراراً.','Overtime requests that need a decision.'],
     entries:['ساعات العمل الإضافي المسجلة.','Overtime hours already recorded.'],
     finance:['طلبات السلف والتعويضات والخصومات.','Loan, reimbursement and deduction requests.'],
-    mine:['طلباتك المالية وحالتها.','Your own financial requests and their status.'],
+    mine:['اطلب قرضاً أو سلفة أو مصاريف، وتابع حالة طلباتك.','Ask for a loan, an advance or an expense, and follow your requests.'],
     periods:['كل فترة لها مسودة رواتب واحدة. افتحها لمراجعة قسائم الموظفين.','Each period has one payroll draft. Open it to review the payslips.'],
     payslips:['راتب الموظف شهراً بشهر.','An employee\'s pay, month by month.'],
     packages:['الراتب المتفق عليه: الأساسي والبدلات. ليست قسيمة شهرية.','The agreed salary: basic pay and allowances. This is not a monthly payslip.'],
     adjustments:['مبالغ تُضاف أو تُخصم من راتب فترة معينة.','Amounts added to or taken from pay in one period.'],
     deductions:['خصومات مقترحة بسبب التأخير أو الغياب.','Deductions suggested for lateness or absence.'],
     loans:['القروض والسلف والمتبقي منها.','Loans and advances, and what is left to repay.'],
-    approvals:['كل ما ينتظر قرارك في مكان واحد: الإجازات والإضافي وتصحيح الحضور.','Everything waiting for your decision in one place: leave, overtime and attendance corrections.'],
+    approvals:['كل ما ينتظر قرارك في مكان واحد: الإجازات والإضافي وتصحيح الحضور والطلبات المالية.','Everything waiting for your decision in one place: leave, overtime, attendance corrections and money requests.'],
     cycles:['من يوافق على كل نوع طلب، وبأي ترتيب.','Who approves each kind of request, and in what order.'],
     leaverules:['أيام كل نوع إجازة وشروط طلبه.','Days and conditions for each leave type.']
   };
@@ -827,12 +829,24 @@
       return post(base+'/requests',data);
     });
   }
-  function financialForm(loan){
-    const options=loan?[['personal_loan',t('قرض','Personal loan')],['salary_advance',t('سلفة','Salary advance')]]:
-      [['reimbursement',t('تعويض','Reimbursement')],['work_deduction',t('خصم عمل','Work deduction')],['other_deduction',t('خصم آخر','Other deduction')]];
-    const extra=loan?field('installment_count','number')+field('first_installment_date','date'):field('payroll_period_id','number');
-    modal(name('mine'),field('request_type',options)+field('amount')+extra+field('notes')+field('attachment_id','number','',true),
-      t('إرسال الطلب','Submit request'),data=>post('/financial/requests',data));
+  async function requestMoney(kind){
+    let types;
+    try {({types}=await get('/financial/requestable-types'));}
+    catch(error) {if(error.status===404)throw new Error(t('هذا الطلب يحتاج تحديث خدمة الموارد البشرية أولاً.','This request needs the HR service update first.'));throw error;}
+    const rule=types.find(x=>x.request_type===kind);
+    if(!rule)throw new Error(t('هذا الطلب غير متاح في شركتك.','Your company does not offer this request.'));
+    const most=rule.max_installments, loan=rule.direction==='loan';
+    const limits=[
+      rule.minimum_service_days&&t(`بعد ${rule.minimum_service_days} يوماً من الخدمة`,`After ${rule.minimum_service_days} days of service`),
+      rule.frequency_days&&t(`مرة كل ${rule.frequency_days} يوماً`,`Once every ${rule.frequency_days} days`),
+      loan&&most&&(most===1?t('السداد على قسط واحد','Repaid in 1 installment'):t(`حتى ${most} قسطاً`,`Up to ${most} installments`)),
+      rule.maximum_amount&&t(`بحد أقصى ${Number(rule.maximum_amount)} جنيه`,`At most ${Number(rule.maximum_amount)} EGP`),
+      kind==='reimbursement'&&t('سلّم الإيصال للموارد البشرية. لا يمكن رفعه هنا بعد.','Give the receipt to HR. It cannot be uploaded here yet.')
+    ].filter(Boolean);
+    modal(word(kind),(limits.length?`<p class="note">${limits.map(esc).join('<br>')}</p>`:'')+field('amount')+
+      (loan?(most===1?'':field('installment_count','number'))+field('first_installment_date','date'):'')+field('notes','text','',!rule.notes_required)+
+      `<p class="note">${t('الطلب يُحفظ هنا ولا يصل إلى ZenHR.','This request is saved here. It is not sent to ZenHR.')}</p>`,
+      t('إرسال الطلب','Submit request'),data=>post('/financial/requests',{...(loan&&most===1?{installment_count:1}:{}),...data,request_type:kind}));
   }
   function toolsForView(){
     const own=user.employee_id;
@@ -848,7 +862,8 @@
     if(view==='requests'&&own&&can('leave.request'))return button(t('إجازة بالأيام','Request days'),()=>requestTime(true,'requested_days'),'primary')+
       button(t('إجازة بالساعات','Request hours'),()=>requestTime(true,'requested_hours'));
     if(view==='overtime'&&own&&can('overtime.request'))return button(t('طلب إضافي','Request overtime'),()=>requestTime(false),'primary');
-    if(view==='mine'&&own)return button(t('طلب مالي','Financial request'),()=>financialForm(false),'primary')+button(t('قرض أو سلفة','Loan or advance'),()=>financialForm(true));
+    if(view==='mine'&&own)return [['personal_loan',t('طلب قرض','Request a loan')],['salary_advance',t('طلب سلفة','Request an advance')],['reimbursement',t('طلب مصاريف','Claim an expense')]]
+      .map(([kind,title])=>button(title,()=>requestMoney(kind),'primary')).join('');
     if(['payslips','periods','packages'].includes(view)){
       const other={payslips:'packages',packages:'payslips'}[view];
       return (other&&filters.employee_id?button(name(other),()=>openView(other,{employee_id:filters.employee_id})):'')+`<p>${t('اعتماد وصرف الرواتب معطلان.','Payroll approval and payment are disabled.')}</p>`;
@@ -875,8 +890,8 @@
   }
   function rowActions(row){
     const id=row.id;
-    const detailPaths={loans:'/financial/loans/',finance:'/financial/requests/',payslips:'/payroll/payslips/',draft:'/payroll/payslips/'};
-    const info=button(t('تفاصيل','Details'),async()=>modal(name(view),details(detailPaths[view]?await get(detailPaths[view]+id):row)+
+    const detailPaths={loans:'/financial/loans/',payslips:'/payroll/payslips/',draft:'/payroll/payslips/'};
+    const info=button(t('تفاصيل','Details'),async()=>modal(name(view),['finance','mine'].includes(view)?await approvals.money(id):details(detailPaths[view]?await get(detailPaths[view]+id):row)+
       (['requests','overtime','corrections'].includes(view)&&typeof id==='number'?await approvals.progress(id):'')));
     const extra=workspace.rowTools(view,row,info,filters);
     if(extra)return extra;
@@ -895,20 +910,15 @@
     }
     const paths={
       requests:can('leave.approve')&&'/leaves/requests',
-      overtime:can('overtime.approve')&&user.roles.includes('hr_admin')&&'/overtime/requests',
-      corrections:can('attendance.manage')&&'/attendance/corrections',
-      finance:'/financial/requests'
+      overtime:can('overtime.approve')&&user.roles.some(role=>['hr_admin','system_admin'].includes(role))&&'/overtime/requests',
+      corrections:can('attendance.manage')&&'/attendance/corrections'
     };
+    if(view==='finance')return button(name('approvals'),()=>openView('approvals'),'primary')+info;
     if(!paths[view])return info;
     return ['approve','reject'].map((op,i)=>{
       const title=i?t('رفض','Reject'):t('موافقة','Approve');
-      return button(title,async()=>{
-        const decision=view==='finance'?['approved','rejected'][i]:op;
-        const path=paths[view]+'/'+id;
-        const summary=view==='finance'?await get(path):row;
-        if(view==='finance'&&!summary.approvals.some(a=>a.approver_user_id===user.user_id&&a.status==='pending'))
-          throw new Error(t('للمراجع المحدد فقط','Only the assigned reviewer can decide'));
-        confirmAction(title,path+'/decision',{decision},summary);
+      return button(title,()=>{
+        confirmAction(title,paths[view]+'/'+id+'/decision',{decision:op},row);
       },i?'warn':'primary');
     }).join('')+info;
   }

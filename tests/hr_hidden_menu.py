@@ -56,8 +56,8 @@ def check(browser):
     assert len(PARKED) == len(set(PARKED)) == 22, PARKED
     wide, phone = {"width": 1536, "height": 900}, {"width": 390, "height": 844}
     everything = hr_smoke.PERMS + ["users.manage", "roles.manage"]
-    # The test employee is also an approver, so Approvals counts among the 13.
-    for permissions, roles, total in ((everything, ["system_admin"], 45), (OWN, ["employee"], 13)):
+    # The test employee is also an approver, so Approvals counts among the 14.
+    for permissions, roles, total in ((everything, ["system_admin"], 45), (OWN, ["employee"], 14)):
         for size in (wide, phone):
             for lang in ("ar", "en"):
                 page = visit(browser, permissions, roles, size, lang)
