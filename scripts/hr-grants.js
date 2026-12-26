@@ -48,7 +48,7 @@
       pages.add('hr-dashboard');
       if (me.employee_id) pages.add('workflow-letters');
       if (me.roles.includes('system_admin') && grants.has('users.manage') && grants.has('roles.manage')) pages.add('hr-access');
-      if (me.roles.includes('hr_admin')) for(const name of ['hr-cycles','hr-leave-rules']) pages.add(name);
+      if (me.roles.some(role=>['hr_admin','system_admin'].includes(role))) for(const name of ['hr-cycles','hr-leave-rules']) pages.add(name);
       if (me.approver) pages.add('hr-approvals');
       for(const [permission,names] of Object.entries(rules))
         if(grants.has(permission)) for(const name of names.split(' ')) pages.add(name);

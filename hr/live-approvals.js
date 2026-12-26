@@ -4,7 +4,7 @@ window.hrApprovals=({t,field,get,user,button,openView,esc,root,details,modal,pos
   const titles={approvals:['طلبات بانتظار قراري','Waiting for my approval'],
     cycles:['دورات الموافقات','Approval cycles'],leaverules:['قواعد الإجازات','Leave rules']};
   const routes={'hr-approvals':'approvals','hr-cycles':'cycles','hr-leave-rules':'leaverules'};
-  const hr=()=>user().roles.includes('hr_admin');
+  const hr=()=>user().roles.some(role=>['hr_admin','system_admin'].includes(role));
   const allowed=view=>view==='approvals'||hr();
   const paths={leave:'/leaves/requests/',overtime:'/overtime/requests/',attendance_correction:'/attendance/corrections/'};
   const types={leave:t('إجازة','Leave'),overtime:t('عمل إضافي','Overtime'),attendance_correction:t('تصحيح حضور','Attendance correction')};

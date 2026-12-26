@@ -17,6 +17,7 @@ responses = {
     "/devices/events": {"events":[{"employee_id":7, "device_pin":"002", "device_id":3}]},
     "/devices/3/mappings": {"mappings":[]},
     "/devices/reconcile": {"preview_sha256":"abc", "metrics":{"worked_minutes":450}},
+    "/employees/7":{"employee":{"id":7,"employment_no":"007","first_name_en":"Mona","last_name_en":"Sample","job_role_id":31,"job_role":"Accountant","department_id":32,"department":"Finance","location_id":33,"work_location":None,"project_id":None,"project":None}},
     "/employees":{"employees":[{"id":7,"employment_no":"007","first_name_en":"Mona","last_name_en":"Sample","first_name_ar":"منى","last_name_ar":"عينة","manager_id":8,"employee_status":"active"},
         {"id":8,"employment_no":"10","first_name_en":"Tarek","last_name_en":"Example","employee_status":"terminated"}]},
     "/leaves/requests":{"requests":[{"id":5,"status":"pending","employee_id":7}]},
@@ -155,6 +156,12 @@ def exercise(page):
         "steps":[{"approver_kind":"manager", "approver_user_id":None, "skip_after_days":None},
                  {"approver_kind":"user", "approver_user_id":4, "skip_after_days":None}],
         "scopes":[{"kind":"department", "id":8}]})
+    navigate("hr-employees")
+    frame.locator("tbody tr", has_text="Mona").get_by_role("button", name="Employee profile").click()
+    expect(frame.locator("dl")).to_contain_text("Accountant")
+    expect(frame.locator("dl")).to_contain_text("Finance")
+    for hidden in ("31", "32", "33", "Project"):
+        expect(frame.locator("dl")).not_to_contain_text(hidden)
     navigate("hr-attendance")
     expect(frame.get_by_text("No records found")).to_be_visible()
     responses["/attendance"]["attendance"] = [

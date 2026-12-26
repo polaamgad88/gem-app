@@ -73,6 +73,7 @@
     event_ids:'البصمات',metrics:'الحسابات',file:'ملف إكسل',attendance:'ملف الحضور',payroll:'ملف الرواتب',
     employee:'الموظف',name_en:'الاسم بالإنجليزية',name_ar:'الاسم بالعربية',search:'ابحث بالاسم أو الرقم الوظيفي',duration:'المدة',unit:'الوحدة',
     user_email:'البريد الإلكتروني',job_role_id:'رقم المسمى الوظيفي',location_id:'رقم موقع العمل',project_id:'رقم المشروع',department_id:'رقم القسم',
+    job_role:'المسمى الوظيفي',department:'القسم',section:'الشعبة',work_location:'موقع العمل',project:'المشروع',
     assignment_from:'في الوظيفة الحالية منذ',shift_name:'الوردية',old_in:'الحضور المسجل',old_out:'الانصراف المسجل',clocked_minutes:'دقائق التواجد',
     crosses_midnight:'تنتهي في اليوم التالي',is_default:'الوردية الأساسية',reported_employee_count:'عدد الموظفين',days_off:'أيام الراحة',
     payroll_status:'حالة الراتب',converted:'تم التحويل',converted_hours:'الساعات المحوّلة',hr_recommendation:'توصية الموارد البشرية',source_type:'نوع المصدر',
@@ -212,7 +213,7 @@
     effective_date effective_from effective_to duration hours days requested_minutes quantity_days
     opening_days accrued_days used_days adjusted_days remaining_days
     basic_salary gross_salary total_income total_deductions net_salary principal_amount outstanding_amount amount currency multiplier
-    employee_status hire_date manager_id supervisor_id * status state entry_status payroll_status payroll_inclusion approval_status run_status source
+    employee_status job_role department section work_location project hire_date manager_id supervisor_id * status state entry_status payroll_status payroll_inclusion approval_status run_status source
     reason note notes memo review_note content submitted_at decided_at created_at reviewed_at`.split(/\s+/);
   const rank = k => order.includes(k) ? order.indexOf(k) : order.indexOf('*');
   const byRank = keys => [...keys].sort((a,b)=>rank(a)-rank(b));
@@ -513,6 +514,12 @@
   }
   function profile({first_name_en,last_name_en,first_name_ar,last_name_ar,id,...rest}){
     const names={first_name_en,last_name_en,first_name_ar,last_name_ar};
+    // Names replace internal numbers. An HR service without them still sends only the numbers.
+    for(const [number,place] of [['job_role_id','job_role'],['department_id','department'],['section_id','section'],['location_id','work_location'],['project_id','project']]){
+      if(!(place in rest))continue;
+      delete rest[number];
+      if(rest[place]==null&&['section','project'].includes(place))delete rest[place];
+    }
     return details({name_en:nameIn(names,'en'),name_ar:nameIn(names,'ar'),...rest});
   }
   function cell(row,k){

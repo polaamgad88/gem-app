@@ -271,7 +271,7 @@ window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,det
     if(view==='shifts'&&can('attendance.manage'))return actionForm(t('وردية جديدة','New shift'),
       field('name')+field('start_time','time')+field('end_time','time')+'<p>ISO 1–7 · 5,6</p>'+optional('days_off'),'/shifts',
       data=>({...data,days_off:data.days_off?data.days_off.split(',').map(Number):[]}));
-    if(view==='balances'&&can('leave.approve')&&own.roles.includes('hr_admin')){
+    if(view==='balances'&&can('leave.approve')&&own.roles.some(role=>['hr_admin','system_admin'].includes(role))){
       return actionForm(t('فتح رصيد','Open balance'),number('employee_id',filters.employee_id)+number('leave_type_id')+number('year')+field('opening_days')+field('accrued_days'),'/leaves/balances')+
         actionForm(t('استحقاق شهري للشركة','Accrue company balances'),dates(),'/leaves/balances/accrue')+
         actionForm(t('ترحيل سنوي للشركة','Carry over company balances'),number('source_year'),'/leaves/balances/carryover');
@@ -302,7 +302,7 @@ window.hrWorkspace=({t,field,get,can,user,table,button,openView,esc,iso,root,det
       return info+review(view,row);
     }
     if(view==='employees'&&can('employees.write'))return button(t('الملف الوظيفي','Employee profile'),()=>openView('employee',{employee_id:row.id}))+employeeForm(row);
-    if(view==='balances'&&can('leave.approve')&&user().roles.includes('hr_admin')&&row.balance_id)
+    if(view==='balances'&&can('leave.approve')&&user().roles.some(role=>['hr_admin','system_admin'].includes(role))&&row.balance_id)
       return button(t('حركات الإجازات','Leave ledger'),()=>openView('transactions',{employee_id:Number(filters.employee_id),year:row.leave_year,leave_type_id:row.leave_type_id}))+
         actionForm(t('تسوية','Adjust balance'),details(row)+field('adjusted_days_delta')+field('reason'),'/leaves/balances/'+row.balance_id+'/adjust');
     if(view==='periods'&&can('payroll.manage'))return button(t('التسويات','Adjustments'),()=>openView('adjustments',{period_id:row.id}))+
